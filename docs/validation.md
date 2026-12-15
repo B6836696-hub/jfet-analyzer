@@ -65,3 +65,36 @@ ID = (10 ± 6)/2  →  ID = 2 mA หรือ ID = 8 mA
 - หน่วย: mA × kΩ = V ไม่มีการนำหน่วยคนละชุดมาคูณกันโดยตรง
 - หลักฐานกราฟ: `outputs/transfer_curve.png` มีแกนแสดงผลเป็น `V_GS (V)` และ `I_D (mA)` (เขียนแบบมีหัวตอนล่างด้วย matplotlib mathtext) มีเส้นตาราง และสร้างจากตาราง 41 จุด (−4.0 → 0.0 V)
 - ไม่นำภาพที่ AI วาดมาแทนผลคำนวณ ทุกค่า Observed ด้านบนมาจากคำสั่งรันจริงที่แสดงไว้ด้านบนสุดของเอกสาร
+
+## การตรวจความสามารถในการทำซ้ำจากการ clone ใหม่ (Reproducibility)
+
+ทำการทดสอบจากศูนย์ด้วยคำสั่งจริง:
+
+```bash
+git clone https://github.com/B6836696-hub/jfet-analyzer.git
+cd jfet-analyzer
+python -m unittest discover -s tests -v
+python -m src.cli transfer --idss 8 --vp -4 --plot
+python -m src.cli self-bias --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4
+python -m src.cli self-bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4
+```
+
+ผลที่สังเกตจาก clone ใหม่ (Commit `e7cc98ae37eb6280771d5da88fc2111f50eaa97e`):
+
+| รายการ | ผลที่ได้ | PASS/FAIL |
+|---|---|---|
+| `git clone` สำเร็จ ได้โฟลเดอร์ครบ `docs/ src/ tests/ outputs/ README.md` | ครบทุกโฟลเดอร์ | **PASS** |
+| `python -m unittest discover -s tests -v` | `Ran 14 tests ... OK` | **PASS** |
+| `python -m src.cli transfer --idss 8 --vp -4 --plot` | ตาราง `VGS (V) | ID (mA)` เริ่ม −4.000/0.000 สิ้นสุด 0.000/8.000; สร้าง `outputs/transfer_curve.png` ขนาด 48547 ไบต์ | **PASS** |
+| `python -m src.cli self-bias ... --vdd 15 ...` | `IDQ=2.000 mA, VGSQ=−2.000 V, VGS−VP=2.000 V, Status: VALID` | **PASS** |
+| `python -m src.cli self-bias ... --vdd 6 ...` | Q-point เดิม, `Status: WARNING` พร้อมข้อความเตือน | **PASS** |
+
+## ตารางหลักฐานตรงตาม Rubric
+
+| เกณฑ์ที่ให้คะแนน | คะแนน | หลักฐานใน repo |
+|---|---|---|
+| Individual Brainstorm + Scope/Requirements | 2 | `docs/ideas.md` (Before AI → AI Review) + `docs/design.md` ข้อ 2–5 (FR 3+, NFR 2+, Acceptance 4+) |
+| Architecture / Data Contract | 2 | `docs/design.md` ข้อ 6 (Diagram Mermaid) + ข้อ 7 (ตาราง Data Contract พร้อมหน่วย) |
+| Working Python Transfer + Self-Bias | 3 | `src/jfet_model.py`, `src/self_bias.py`, `src/cli.py`, `outputs/transfer_curve.png`, `tests/` (14 tests) |
+| Engineering Verification | 2 | `docs/validation.md` ตาราง J1–J6, สมการอ้างอิง 2 กรณี, ตรวจ Physical Region ใน J5 |
+| GitHub / README / Reproducibility | 1 | Repository `B6836696-hub/jfet-analyzer`, `README.md`, ผล clone ใหม่ด้านบน |

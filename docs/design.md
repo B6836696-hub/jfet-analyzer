@@ -1,6 +1,7 @@
 # การออกแบบซอฟต์แวร์ JFET Analyzer — Lab 05
 
-> ทบทวนและอนุมัติแบบโดยข้าพเจ้าแล้ว — 2026-12-15
+> **Design reviewed and approved by me** — 2026-12-15
+> (ทบทวนและอนุมัติแบบโดยข้าพเจ้าแล้ว)
 > เหตุผล: ใบงานกำหนดแบบจำลองฟิสิกส์ สมการ หลักการหน่วย และกรณีทดสอบไว้แล้ว จึงเหลือเพียงการตัดสินใจเล็กน้อย (ใช้ CLI + matplotlib, หน่วย mA/kΩ/V, หา Q-point ด้วย bisection) ซึ่งตรวจสอบได้โดยตรง การแยกโมดูลถ่ายโอนและ self-bias ออกจากกันทำให้รันและตรวจแต่ละส่วนได้ก่อนนำมารวมกัน
 
 ## 1. เจตนาและเหตุผล
@@ -64,6 +65,44 @@
 - `transfer_curve(...) -> list[tuple[float, float]]` เป็นคู่ `(VGS_V, ID_mA)` รวมจุดปลายทั้งสอง
 - `solve_self_bias(...) -> dict` มีคีย์ `vgsq_v, idq_ma, vdsq_v, vdsat_v, status, message`
 
-## 6. สิ่งที่เหลือให้ผู้พัฒนา
+## 6. Diagram สถาปัตยกรรม (Mermaid)
+
+ Diagram ด้านล่างสอดคล้องกับโมดูลจริง 3 ตัวใน `src/` และแสดงหน่วยกำกับทุกเส้นทางข้อมูล:
+
+```mermaid
+flowchart LR
+    A["อินพุต (CLI)<br/>IDSS (mA), VP (V)<br/>VDD (V), RD (kΩ), RS (kΩ)"]
+    B["ตรวจค่าเข้า<br/>jfet_model.transfer_current<br/>finite, VP &lt; 0, IDSS &gt; 0, VGS ≤ 0"]
+    C["transfer_curve()<br/>loop VP → 0 V<br/>คืน (VGS_V, ID_mA)"]
+    D["solve_self_bias()<br/>bisection บน VGS ใน [VP, 0]<br/>คืน dict"]
+    E["ผลถ่ายโอน<br/>ตาราง + outputs/transfer_curve.png<br/>แกน VGS (V), ID (mA)"]
+    F["Q-point<br/>IDQ (mA), VGSQ (V), VDSQ (V)<br/>ตรวจ VDS ≥ VGS − VP → VALID / WARNING"]
+    G["นักศึกษาตรวจ<br/>docs/validation.md<br/>J1–J6 + คำนวณมือ"]
+    A --> B
+    B --> C
+    B --> D
+    C --> E
+    D --> F
+    E --> G
+    F --> G
+```
+
+## 7. สัญญาข้อมูล (Data Contract)
+
+| รายการ | ชื่อพารามิเตอร์/คีย์ | หน่วย | ช่วงที่ยอมรับ | เมื่อใช้ไม่ได้ |
+|---|---|---|---|---|
+| อินพุต | `idss_ma` | mA | > 0 และเป็นจำนวนจำกัด | `ValueError` |
+| อินพุต | `vp_v` | V | < 0 และเป็นจำนวนจำกัด (ช่องน) | `ValueError` |
+| อินพุต | `vgs_v` | V | `VP ≤ VGS ≤ 0` | `VGS > 0` → `ValueError`; `VGS ≤ VP` → cutoff 0 mA |
+| อินพุต | `vdd_v` | V | > 0 และเป็นจำนวนจำกัด | `ValueError` |
+| อินพุต | `rd_kohm` | kΩ | ≥ 0 และเป็นจำนวนจำกัด | `ValueError` |
+| อินพุต | `rs_kohm` | kΩ | > 0 และเป็นจำนวนจำกัด | `ValueError` |
+| เอาต์พุต | `transfer_curve()` | `(V, mA)` | 41 คู่ค่า VP → 0 V รวมจุดปลาย | ไม่มี (ตรวจค่าเข้าแล้ว) |
+| เอาต์พุต | `idq_ma` | mA | รากเดียวในช่วง `[VP, 0]` | — |
+| เอาต์พุต | `vgsq_v` | V | `VP ≤ VGSQ ≤ 0` | — |
+| เอาต์พุต | `vdsq_v` | V | ต้อง ≥ `vgsq_v − vp_v` | ถ้าต่ำกว่า → `status = WARNING` |
+| เอาต์พุต | `status` | — | `VALID` หรือ `WARNING` | ห้ามรายงานผลว่า VALID เมื่อไม่ผ่านเงื่อนไข |
+
+## 8. สิ่งที่เหลือให้ผู้พัฒนา
 
 ไม่มีในระดับแบบ การตัดสินใจรายละเอียด (ค่าความคลาดเคลื่อนที่ยอมรับของ bisection, จำนวนจุดกราฟ, ชื่อ flag ของ CLI) อยู่ในแผนและเป็นการตัดสินใจของข้าพเจ้า
