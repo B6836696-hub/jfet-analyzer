@@ -39,6 +39,34 @@
 - นักศึกษา 1 คน = 1 โปรเจกต์ใหม่ = 1 GitHub repository ใหม่ (ไม่ใช้ repo BJT เดิม)
 - ห้ามใช้ web framework, ngspice, pandas, SciPy หรือ framework ทดสอบจากภายนอก
 
+## 3.1 ข้อกำหนดเชิงฟังก์ชัน (Functional Requirements)
+
+| รหัส | ข้อกำหนด | อินพุต | เอาต์พุต |
+|---|---|---|---|
+| FR-01 | คำนวณกระแส Shockley เฉพาะช่วงที่แบบจำลองใช้ได้ | `IDSS` (mA), `VP` (V), `VGS` (V) | `ID` (mA) หรือ `0.0` เมื่อ cutoff |
+| FR-02 | สร้างชุดข้อมูลลักษณะสมบัติถ่ายโอนและกราฟที่มีหน่วย | `IDSS` (mA), `VP` (V), จำนวนจุด | ตาราง `(VGS_V, ID_mA)` และ `outputs/transfer_curve.png` |
+| FR-03 | แก้สมการ self-bias หาจุดทำงานทางฟิสิกส์ | `VDD` (V), `RD` (kΩ), `RS` (kΩ), `IDSS` (mA), `VP` (V) | `IDQ` (mA), `VGSQ` (V), `VDSQ` (V) |
+| FR-04 | ตรวจบริเวณการทำงานและแจ้งสถานะ | ค่าจาก FR-03 และ `VP` | `VALID` หรือ `WARNING` พร้อมข้อความ |
+
+## 3.2 ข้อกำหนดที่ไม่ใช่เชิงฟังก์ชัน (Non-functional Requirements)
+
+| รหัส | ข้อกำหนด | วิธีตรวจ |
+|---|---|---|
+| NFR-01 | แสดงหน่วยกำกับอินพุต/เอาต์พุตทุกตำแหน่ง และใช้ mA/kΩ/V สอดคล้องกันทั้งระบบ | ตรวจตาราง CLI, ชื่อแกนกราฟ และตาราง Data Contract (ข้อ 7) |
+| NFR-02 | ไม่แสดงผลสำเร็จเมื่อป้อนค่าไม่ถูกต้อง (รวมค่า `nan`/`inf`) | กรณี J6a–J6d ใน `docs/validation.md` |
+| NFR-03 | ทำซ้ำได้จากคำสั่งใน clone ใหม่ โดยไม่ต้องแก้โค้ด | ผล `git clone` + รันคำสั่งใน `docs/validation.md` |
+
+## 3.3 เกณฑ์การยอมรับ (Acceptance Criteria)
+
+| รหัส | Input → Expected Behavior | หลักฐาน |
+|---|---|---|
+| AC-01 | `VGS=0` → `ID=IDSS=8 mA` | J1 |
+| AC-02 | `VGS=VP` หรือต่ำกว่า → `ID≈0` | J2, J2b |
+| AC-03 | `IDSS=8 mA, VP=−4 V, VGS=−2 V` → `ID=2 mA` | J3 |
+| AC-04 | `VDD=15 V, RD=2 kΩ, RS=1 kΩ` → `IDQ=2 mA, VGSQ=−2 V, VDSQ=9 V`, `VALID` | J4 |
+| AC-05 | เปลี่ยนเป็น `VDD=6 V` → Q-point เดิม แต่แจ้ง `WARNING` เพราะ `VDS<VGS−VP` | J5 |
+| AC-06 | `VGS>0`, `VP≥0`, `IDSS≤0`, ค่าไม่เป็นจำนวน → `ValueError` | J6a–J6d |
+
 ## 4. แนวทางที่พิจารณา
 
 | แนวทาง | ข้อ traded-off | การตัดสินใจ |
