@@ -93,7 +93,21 @@ python -m unittest discover -s tests -v
 
 ข้อ J1–J3 ตรวจ **Transfer Model** ส่วน J4–J5 ตรวจ **Self-Bias และ Operating Region**; J6 ตรวจขีดจำกัดของแบบจำลอง
 
-### การแทนค่าในสมการ (1 กรณี Transfer + 1 กรณี Self-Bias)
+### การแทนค่าในสมการ (Transfer J1–J3 + Self-Bias J4)
+
+**Transfer — J1:** `VGS = 0 V`
+
+```text
+1 − VGS/VP = 1 − 0/(−4) = 1
+ID = IDSS × (1)² = 8 mA  →  ID = IDSS ✓ (observed 8.0 mA)
+```
+
+**Transfer — J2:** `VGS = VP = −4 V` (และ `VGS = −5 V`)
+
+```text
+เงื่อนไข VGS ≤ VP → เป็น cutoff ให้ ID ≈ 0
+ไม่นำสมการกำลังสองไปใช้นอกช่วง ✓ (observed 0.0 mA ทั้งสองกรณี)
+```
 
 **Transfer — J3:** กำหนด `IDSS = 8 mA`, `VP = −4 V`, `VGS = −2 V`
 
