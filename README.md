@@ -137,7 +137,18 @@ VGS − VP = −2 − (−4) = 2 V  →  9 V ≥ 2 V  →  VALID ✓
 
 **การเลือกรากที่ถูกต้อง:** โปรแกรมไม่แก้สมการกำลังสองแล้วเดาเอา แต่ใช้ bisection บน `VGS ∈ [VP, 0]` ซึ่ง `g(VGS) = ID(VGS) + VGS/RS` มีค่าติดลบที่ `VGS = VP` และค่าบวกที่ `VGS = 0` และเพิ่มขึ้นทิศทางเดียว → มีรากเดียวคือ `VGS = −2 V` รากอีกตัว (`VGS = −8 V`) อยู่นอกช่วงไปโดยอัตโนมัติ
 
-**Physical Region (J5):** เปลี่ยนเป็น `VDD = 6 V` → `VDS = 6 − 2×3 = 0 V < 2 V` แสดงว่าอุปกรณ์ไม่ได้อยู่ในบริเวณ saturation โปรแกรมจึงแจ้ง `WARNING` แทนการอ้างว่าผลถูกต้อง ✓
+**Self-Bias — J5 (Physical Region):** เปลี่ยนเฉพาะ `VDD = 6 V` (ค่าอื่นเหมือน J4)
+
+```text
+สมการ self-bias ไม่ขึ้นกับ VDD → Q-point เดิม: IDQ = 2 mA, VGSQ = −2 V
+VDS = VDD − ID(RD + RS) = 6 − 2×(2 + 1) = 0 V
+VGS − VP = −2 − (−4) = 2 V
+0 V < 2 V  →  เงื่อนไข VDS ≥ VGS − VP ไม่ผ่าน
+→ อุปกรณ์ไม่ได้อยู่ในบริเวณ pinch-off/saturation
+→ แบบจำลอง Shockley ใช้ไม่ได้ ต้องแจ้ง WARNING แทนการอ้างว่าผลถูกต้อง
+```
+
+โปรแกรมให้ `IDQ = 2.000 mA, VGSQ = −2.000 V, VDSQ = 0.000 V, Status: WARNING` → ตรงกัน ✓
 
 ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **17/17 ผ่าน**
 
