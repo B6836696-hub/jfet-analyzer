@@ -92,7 +92,38 @@ python -m unittest discover -s tests -v
 | J6 | `VGS > 0` หรือ `VP ≥ 0` หรือ `IDSS ≤ 0` หรือค่าไม่เป็นจำนวน | Input Validation / Model Limit และข้อความ error | `ValueError` (ไม่แสดงผลว่า success) | **PASS** |
 
 ข้อ J1–J3 ตรวจ **Transfer Model** ส่วน J4–J5 ตรวจ **Self-Bias และ Operating Region**; J6 ตรวจขีดจำกัดของแบบจำลอง
-การเลือก root ใน J4: รากที่ได้คือ `2 mA` และ `8 mA` — `8 mA` ให้ `VGS = −8 V < VP` จึงปฏิเสธ เหลือ `2 mA` ที่อยู่ในช่วง `[VP, 0]`
+
+### การแทนค่าในสมการ (1 กรณี Transfer + 1 กรณี Self-Bias)
+
+**Transfer — J3:** กำหนด `IDSS = 8 mA`, `VP = −4 V`, `VGS = −2 V`
+
+```text
+1 − VGS/VP = 1 − (−2)/(−4) = 1 − 0.5 = 0.5
+ID = 8 × (0.5)² = 8 × 0.25 = 2 mA
+```
+
+โปรแกรมให้ `2.0 mA` → ตรงกัน ✓
+
+**Self-Bias — J4:** กำหนด `VDD = 15 V`, `RD = 2 kΩ`, `RS = 1 kΩ`, `IDSS = 8 mA`, `VP = −4 V`
+(ใช้ mA × kΩ = V ดังนั้น `VGS = −ID·RS = −ID`)
+
+```text
+ID = 8(1 − VGS/−4)² = 8(1 − ID/4)² = 8 − 4ID + 0.5ID²
+0.5ID² − 5ID + 8 = 0   →   ID² − 10ID + 16 = 0
+ID = (10 ± 6)/2        →   ID = 2 mA หรือ ID = 8 mA
+
+รากที่ 8 mA  →  VGS = −8 V  <  VP (−4 V)  →  ปฏิเสธ (อยู่นอกช่วง VP ≤ VGS ≤ 0)
+รากที่ 2 mA  →  VGS = −2 V  อยู่ใน [−4, 0]  →  เป็นรากทางฟิสิกส์ ✓
+
+VDS = VDD − ID(RD + RS) = 15 − 2×(2 + 1) = 9 V
+VGS − VP = −2 − (−4) = 2 V  →  9 V ≥ 2 V  →  VALID ✓
+```
+
+โปรแกรมให้ `IDQ = 2.000 mA, VGSQ = −2.000 V, VDSQ = 9.000 V, Status: VALID` → ตรงกัน ✓
+
+**การเลือกรากที่ถูกต้อง:** โปรแกรมไม่แก้สมการกำลังสองแล้วเดาเอา แต่ใช้ bisection บน `VGS ∈ [VP, 0]` ซึ่ง `g(VGS) = ID(VGS) + VGS/RS` มีค่าติดลบที่ `VGS = VP` และค่าบวกที่ `VGS = 0` และเพิ่มขึ้นทิศทางเดียว → มีรากเดียวคือ `VGS = −2 V` รากอีกตัว (`VGS = −8 V`) อยู่นอกช่วงไปโดยอัตโนมัติ
+
+**Physical Region (J5):** เปลี่ยนเป็น `VDD = 6 V` → `VDS = 6 − 2×3 = 0 V < 2 V` แสดงว่าอุปกรณ์ไม่ได้อยู่ในบริเวณ saturation โปรแกรมจึงแจ้ง `WARNING` แทนการอ้างว่าผลถูกต้อง ✓
 
 ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **17/17 ผ่าน**
 
