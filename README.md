@@ -64,6 +64,24 @@ python -m src.cli self-bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4
 python -m unittest discover -s tests -v
 ```
 
+## ตารางตรวจสอบผล (Step 7 — J1–J6)
+
+ค่าในคอลัมน์ **Observed** คัดจากผลรันจริงของโปรแกรม (รายละเอียดและการคำนวณด้วยมืออยู่ใน [`docs/validation.md`](docs/validation.md))
+
+| Case | อินพุตหรือเงื่อนไข | สิ่งที่ตรวจ | Observed | ผล |
+|---|---|---|---|---|
+| J1 | `IDSS = 8 mA, VP = −4 V, VGS = 0 V` | ที่ `VGS = 0` ต้องได้ `ID = IDSS` | `8.0 mA` | **PASS** |
+| J2 | ค่าเดิม และ `VGS = VP` (หรือต่ำกว่า) | กระแสที่ cutoff ต้องเข้าใกล้ศูนย์ | `0.0 mA` | **PASS** |
+| J3 | ค่าเดิม และ `VGS = −2 V` | คำนวณ Shockley เทียบโปรแกรม: `8 × (−2/−4 → 0.5)² = 2 mA` | `2.0 mA` | **PASS** |
+| J4 | `VDD = 15 V, RD = 2 kΩ, RS = 1 kΩ, IDSS = 8 mA, VP = −4 V` | ค่า Q-point, `VGS = −ID·RS`, `VDS` และบริเวณทำงาน | `IDQ = 2.000 mA, VGSQ = −2.000 V, VDSQ = 9.000 V, VGS−VP = 2.000 V` → `VALID` | **PASS** |
+| J5 | เปลี่ยนเฉพาะ `VDD = 6 V` จาก J4 | ใช้ Shockley ได้หรือไม่; ต้องเตือนถ้าไม่ผ่าน | Q-point เดิม แต่ `VDSQ = 0.000 V < 2.000 V` → `WARNING` | **PASS** |
+| J6 | `VGS > 0` หรือ `VP ≥ 0` หรือ `IDSS ≤ 0` หรือค่าไม่เป็นจำนวน | Input Validation / Model Limit และข้อความ error | `ValueError` (ไม่แสดงผลว่า success) | **PASS** |
+
+ข้อ J1–J3 ตรวจ **Transfer Model** ส่วน J4–J5 ตรวจ **Self-Bias และ Operating Region**; J6 ตรวจขีดจำกัดของแบบจำลอง
+การเลือก root ใน J4: รากที่ได้คือ `2 mA` และ `8 mA` — `8 mA` ให้ `VGS = −8 V < VP` จึงปฏิเสธ เหลือ `2 mA` ที่อยู่ในช่วง `[VP, 0]`
+
+ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **14/14 ผ่าน**
+
 ## โครงสร้างไฟล์
 
 ```text
@@ -81,7 +99,7 @@ jfet-analyzer/
 ├── docs/
 │   ├── ideas.md         # ความคิดก่อน AI + การทบทวนโดย AI
 │   ├── design.md        # ข้อกำหนด เกณฑ์การยอมรับ และผังข้อมูล
-│   ├── validation.md    # เปรียบเทียบผลคำนวณกับโปรแกรม (J1–J6)
+│   ├── validation.md    # เปรียบเทียบผลคำนวณกับโปรแกรม (J1–J7)
 │   └── superpowers/
 │       └── plans/       # แผนการพัฒนา
 └── outputs/
