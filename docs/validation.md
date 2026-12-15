@@ -1,7 +1,6 @@
-# docs/validation.md — Verification evidence (Lab 05)
+# เอกสารตรวจสอบผล — Lab 05
 
-All **Observed** values below were copied from real program runs on 2026-12-15,
-not from the model's expected behaviour. Commands used:
+ค่า **Observed** ด้านล่างคัดลอกมาจากการรันโปรแกรมจริงเมื่อ 2026-12-15 ไม่ใช่ค่าที่ได้จากการคาดเดาตามสมการ คำสั่งที่ใช้:
 
 ```bash
 python -m src.cli transfer --idss 8 --vp -4 --plot
@@ -11,67 +10,58 @@ python -c "from src.jfet_model import transfer_current as f; print(f(8,-4,0), f(
 python -m unittest discover -s tests -v
 ```
 
-## Results (J1–J6)
+## ผลการตรวจสอบ (J1–J6)
 
-| Case | Input / condition | Expected | Observed | PASS/FAIL |
+| กรณี | อินพุต / เงื่อนไข | Expected | Observed | PASS/FAIL |
 |---|---|---|---|---|
 | J1 | `IDSS=8 mA, VP=−4 V, VGS=0 V` | `ID = IDSS = 8 mA` | `8.0` | **PASS** |
 | J2 | `IDSS=8 mA, VP=−4 V, VGS=−4 V` (cutoff) | `ID ≈ 0 mA` | `0.0` | **PASS** |
-| J2b | same, `VGS=−5 V` (below VP) | `ID ≈ 0 mA`, no quadratic outside range | `0.0` | **PASS** |
+| J2b | ค่าเดิม แต่ `VGS=−5 V` (ต่ำกว่า VP) | `ID ≈ 0 mA` และไม่ใช้สมการกำลังสองนอกช่วง | `0.0` | **PASS** |
 | J3 | `IDSS=8 mA, VP=−4 V, VGS=−2 V` | `ID = 2 mA` | `2.0` | **PASS** |
 | J4 | `VDD=15 V, RD=2 kΩ, RS=1 kΩ, IDSS=8 mA, VP=−4 V` | `IDQ=2 mA, VGSQ=−2 V, VDSQ=9 V`, `VGS=−ID·RS`, `VDS≥VGS−VP=2 V`, VALID | `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=9.000 V, VGS−VP=2.000 V, Status: VALID` | **PASS** |
-| J5 | same as J4 but `VDD=6 V` | same Q-point, but `VDS=0 V < 2 V` → Warning (not false success) | `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=0.000 V, Status: WARNING` + `WARNING: VDS < VGS - VP; Shockley saturation model not applicable (device is not in pinch-off/saturation).` | **PASS** |
-| J6a | `VGS=0.5 V > 0` | reject as out of scope | `ValueError: VGS > 0 is outside this lab's model scope (got 0.5 V)` | **PASS** |
-| J6b | `VP=0 V` (N-channel must have `VP<0`) | reject | `ValueError: VP must be negative for an N-channel JFET (got 0 V)` | **PASS** |
-| J6c | `IDSS=0 mA` | reject | `ValueError: IDSS must be positive (got 0 mA)` | **PASS** |
-| J6d | non-finite input e.g. `--vdd nan` | reject, never print plausible `nan` results | `ValueError: VDD, RD, RS, IDSS and VP must be finite numbers` | **PASS** |
+| J5 | ค่าเดิมกับ J4 แต่เปลี่ยน `VDD=6 V` | Q-point เดิม แต่ `VDS=0 V < 2 V` → ต้องเตือน ไม่ใช่อ้างว่าสำเร็จ | `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=0.000 V, Status: WARNING` พร้อมข้อความ `WARNING: VDS < VGS - VP; Shockley saturation model not applicable (device is not in pinch-off/saturation).` | **PASS** |
+| J6a | `VGS=0.5 V > 0` | ปฏิเสธว่าเป็นค่าที่ไม่ถูกต้อง | `ValueError: VGS > 0 is outside this lab's model scope (got 0.5 V)` | **PASS** |
+| J6b | `VP=0 V` (JFET ช่องนต้องมี `VP<0`) | ปฏิเสธ | `ValueError: VP must be negative for an N-channel JFET (got 0 V)` | **PASS** |
+| J6c | `IDSS=0 mA` | ปฏิเสธ | `ValueError: IDSS must be positive (got 0 mA)` | **PASS** |
+| J6d | ค่าเข้าไม่ใช่จำนวนเช่น `--vdd nan` | ปฏิเสธ ห้ามพิมพ์ผล `nan` ที่ดูเหมือนถูกต้อง | `ValueError: VDD, RD, RS, IDSS and VP must be finite numbers` | **PASS** |
 
-Automated suite: `python -m unittest discover -s tests -v` → **11 tests, OK**.
+ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **14 การทดสอบ ผ่านทั้งหมด (OK)**
 
-## Hand calculation — one Transfer case (J3)
+## การคำนวณด้วยมือ — กรณีถ่ายโอน 1 กรณี (J3)
 
-With `IDSS = 8 mA`, `VP = −4 V`, `VGS = −2 V`:
+กำหนด `IDSS = 8 mA`, `VP = −4 V`, `VGS = −2 V`:
 
 ```
 1 − VGS/VP = 1 − (−2)/(−4) = 1 − 0.5 = 0.5
 ID = 8 × (0.5)² = 8 × 0.25 = 2 mA
 ```
 
-Program observed `2.0 mA` → matches.
+โปรแกรมให้ผล `2.0 mA` → ตรงกัน
 
-## Hand calculation — one Self-Bias case (J4) and root selection
+## การคำนวณด้วยมือ — กรณี self-bias 1 กรณี (J4) และการเลือกราก
 
-Self-bias: `VGS = −ID·RS = −ID` (RS = 1 kΩ, ID in mA). Substitute into Shockley:
+จาก `VGS = −ID·RS = −ID` (RS = 1 kΩ, ID เป็น mA) แทนลงในสมการ Shockley:
 
 ```
 ID = 8(1 − VGS/−4)² = 8(1 − ID/4)²
    = 8 − 4ID + 0.5ID²
 0.5ID² − 5ID + 8 = 0  →  ID² − 10ID + 16 = 0
-ID = (10 ± 6)/2  →  ID = 2 mA or ID = 8 mA
+ID = (10 ± 6)/2  →  ID = 2 mA หรือ ID = 8 mA
 ```
 
-Selecting the **physical root**:
-- `ID = 8 mA` → `VGS = −8 V`, which is `< VP (−4 V)` → outside `VP ≤ VGS ≤ 0`,
-  so it is a cutoff-region algebraic root and must be rejected.
-- `ID = 2 mA` → `VGS = −2 V`, inside `[−4, 0]` → **physical root**, accepted.
+**การเลือกรากที่เป็นไปได้ทางฟิสิกส์:**
+- `ID = 8 mA` → `VGS = −8 V` ซึ่ง **ต่ำกว่า VP (−4 V)** → อยู่นอกช่วง `VP ≤ VGS ≤ 0` จึงเป็นรากพีชคณิตในบริเวณ cutoff ต้องปฏิเสธ
+- `ID = 2 mA` → `VGS = −2 V` อยู่ในช่วง `[−4, 0]` → **เป็นรากทางฟิสิกส์** ที่จะใช้
 
-Then `VDS = VDD − ID(RD + RS) = 15 − 2×(2 + 1) = 9 V`.
-Saturation check: `VGS − VP = −2 − (−4) = 2 V`; `9 V ≥ 2 V` → VALID. ✓
+จากนั้น `VDS = VDD − ID(RD + RS) = 15 − 2×(2 + 1) = 9 V`
+ตรวจ saturation: `VGS − VP = −2 − (−4) = 2 V`; `9 V ≥ 2 V` → VALID ✓
 
-Program observed `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=9.000 V, Status: VALID`
-→ matches. The solver finds this root by bisection on `VGS ∈ [VP, 0]`, where
-`g(VGS) = ID(VGS) + VGS/RS` is monotonic increasing, so the non-physical root at
-`VGS = −8 V` is excluded by construction rather than by a post-hoc filter.
+โปรแกรมให้ผล `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=9.000 V, Status: VALID` → ตรงกัน ตัวแก้หาตำแหน่งรากด้วย bisection บน `VGS ∈ [VP, 0]` ซึ่ง `g(VGS) = ID(VGS) + VGS/RS` มีทิศทางเพิ่มขึ้นเพียงทิศทางเดียว จึงตัดรากที่ `VGS = −8 V` ออกโดยสร้างขึ้นมาตั้งแต่ต้น ไม่ใช่กรองภายหลัง
 
-For J5 (`VDD = 6 V`): `VDS = 6 − 2×3 = 0 V < 2 V` → the JFET is not in
-pinch-off/saturation, so the Shockley saturation model does not apply. The tool
-reports **WARNING** instead of presenting the numbers as a valid Q-point. ✓
+สำหรับ J5 (`VDD = 6 V`): `VDS = 6 − 2×3 = 0 V < 2 V` แสดงว่าอุปกรณ์ไม่ได้อยู่ในบริเวณ pinch-off/saturation แบบจำลอง Shockley จึงใช้ไม่ได้ โปรแกรมรายงาน **WARNING** แทนการนำเสนอตัวเลขว่าเป็น Q-point ที่ถูกต้อง ✓
 
-## Notes
+## หมายเหตุเพิ่มเติม
 
-- Units: mA × kΩ = V. No SI/mixed-unit multiplication was used.
-- Plot evidence: `outputs/transfer_curve.png` has labelled axes rendered as
-  `V_GS (V)` and `I_D (mA)` (subscripted via matplotlib mathtext), grid, and is
-  generated from the printed 41-point table (−4.0 → 0.0 V).
-- No AI-drawn picture was substituted for computed results; every observed value
-  above came from the program run commands listed at the top.
+- หน่วย: mA × kΩ = V ไม่มีการนำหน่วยคนละชุดมาคูณกันโดยตรง
+- หลักฐานกราฟ: `outputs/transfer_curve.png` มีแกนแสดงผลเป็น `V_GS (V)` และ `I_D (mA)` (เขียนแบบมีหัวตอนล่างด้วย matplotlib mathtext) มีเส้นตาราง และสร้างจากตาราง 41 จุด (−4.0 → 0.0 V)
+- ไม่นำภาพที่ AI วาดมาแทนผลคำนวณ ทุกค่า Observed ด้านบนมาจากคำสั่งรันจริงที่แสดงไว้ด้านบนสุดของเอกสาร

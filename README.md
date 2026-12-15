@@ -1,50 +1,45 @@
-# JFET Analyzer — Lab 05 (ENG29 2121)
+# เครื่องมือวิเคราะห์ JFET — Lab 05 (ENG29 2121)
 
-A small, auditable Python tool for the **DC transfer characteristic** and
-**DC self-bias operating point** of one N-channel JFET, using the idealised
-Shockley model from the lab worksheet.
+โปรแกรม Python ขนาดเล็กที่ตรวจสอบได้ง่าย สำหรับคำนวณ **ลักษณะสมบัติถ่ายโอนกระแสตรง (DC transfer characteristic)** และ **จุดทำงานแบบ self-bias กระแสตรง** ของ JFET ช่องนชนิดหนึ่ง (N-channel) ตามแบบจำลอง Shockley แบบอุดมคติที่ใช้ในใบงาน
 
-## Unit convention (important)
+## หลักการเรื่องหน่วย (สำคัญมาก)
 
-All currents are in **mA**, all resistances in **kΩ**, all voltages in **V**.
-With this convention `mA × kΩ = V`, so `VGS = −ID·RS` needs no conversion.
-Never mix this with SI (A, Ω) without converting.
+กระแสทุกค่าใช้หน่วย **mA**, ความต้านทานทุกค่าใช้หน่วย **kΩ** และแรงดันทุกค่าใช้หน่วย **V**
+เมื่อใช้หน่วยตามนี้ `mA × kΩ = V` ดังนั้น `VGS = −ID·RS` จึงไม่ต้องแปลงหน่วยเพิ่ม
+**ห้ามนำหน่วยชุดนี้ไปผสมกับหน่วย SI (A, Ω) โดยไม่แปลงค่าก่อน**
 
-## Model and limits
+## แบบจำลองและขอบเขตการใช้งาน
 
-- `ID = IDSS (1 − VGS/VP)²` for `VP ≤ VGS ≤ 0`, with `VP < 0` (N-channel).
-- `VGS ≤ VP` → cutoff (`ID ≈ 0`); `VGS > 0` → rejected (out of Lab 5 scope).
-- Self-bias: `VGS = −ID·RS`, `VDS = VDD − ID(RD + RS)`.
-- The Q-point is the **physical root** in `VP ≤ VGS ≤ 0`, found by bisection on
-  `VGS` (monotonic on that interval, so the non-physical quadratic root is
-  excluded by construction).
-- Saturation check: `VDS ≥ VGS − VP`. If it fails the tool reports **WARNING**,
-  not a "valid Q-point".
+- `ID = IDSS (1 − VGS/VP)²` เฉพาะช่วง `VP ≤ VGS ≤ 0` โดย `VP < 0` สำหรับ JFET ช่องน
+- ถ้า `VGS ≤ VP` → ตัด (cutoff) `ID ≈ 0`; ถ้า `VGS > 0` → ปฏิเสธ (อยู่นอกขอบเขต Lab นี้)
+- Self-bias: `VGS = −ID·RS`, `VDS = VDD − ID(RD + RS)`
+- จุดทำงาน Q คือ **รากที่เป็นไปได้ทางฟิสิกส์เดียว** ในช่วง `VP ≤ VGS ≤ 0` หาด้วยวิธี bisection บน `VGS` (ฟังก์ชันมีทิศทางเดียวในช่วงนี้ จึงตัดรากที่ไม่ถูกต้องทิ้งโดยอัตโนมัติ)
+- เงื่อนไขตรวจบริเวณ saturation: `VDS ≥ VGS − VP` ถ้าไม่ผ่าน โปรแกรมจะแจ้ง **WARNING** แทนการอ้างว่าผลที่ได้เป็นจุดทำงานที่ถูกต้อง
 
-## Setup
+## การเตรียมใช้งาน
 
 ```bash
-python --version          # 3.12 used here
+python --version          # ใช้ Python 3.12
 git --version
-python -c "import matplotlib"   # needed only for --plot
-python -m pip install matplotlib  # if the check above fails
+python -c "import matplotlib"   # จำเป็นเฉพาะตัวเลือก --plot
+python -m pip install matplotlib  # หากการตรวจด้านบนล้มเหลว
 ```
 
-## Run
+## วิธีรัน
 
-Transfer curve (prints a table from VP to 0 V, and writes the plot):
+พิมพ์ตารางลักษณะสมบัติถ่ายโอนตั้งแต่ VP ถึง 0 V และสร้างกราฟ:
 
 ```bash
 python -m src.cli transfer --idss 8 --vp -4 --plot
 ```
 
-Self-bias Q-point — normal case:
+หาจุดทำงาน self-bias — กรณีปกติ:
 
 ```bash
 python -m src.cli self-bias --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4
 ```
 
-Expected output:
+ผลที่คาดหวัง:
 
 ```text
 IDQ   = 2.000 mA
@@ -54,45 +49,45 @@ VGS-VP= 2.000 V
 Status: VALID
 ```
 
-Self-bias — low VDD (model warning):
+หาจุดทำงาน self-bias — กรณีที่แบบจำลองใช้ไม่ได้ (VDD ต่ำ):
 
 ```bash
 python -m src.cli self-bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4
 ```
 
-Expected output: `VDSQ = 0.000 V`, `Status: WARNING`, with the message
+ผลที่คาดหวัง: `VDSQ = 0.000 V`, `Status: WARNING` พร้อมข้อความ
 `WARNING: VDS < VGS - VP; Shockley saturation model not applicable (device is not in pinch-off/saturation).`
 
-Run the automated checks:
+รันการทดสอบอัตโนมัติ:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Files
+## โครงสร้างไฟล์
 
 ```text
 jfet-analyzer/
 ├── README.md
 ├── src/
 │   ├── __init__.py
-│   ├── jfet_model.py    # transfer current + curve samples + validation
-│   ├── self_bias.py     # bisection Q-point + saturation check
-│   └── cli.py           # argparse commands and output formatting
+│   ├── jfet_model.py    # กระแส Shockley + ชุดข้อมูลกราฟ + ตรวจสอบค่าเข้า
+│   ├── self_bias.py     # หา Q-point ด้วย bisection + ตรวจบริเวณทำงาน
+│   └── cli.py           # คำสั่ง argparse และการแสดงผล
 ├── tests/
 │   ├── test_jfet_model.py
-│   └── test_self_bias.py
+│   ├── test_self_bias.py
+│   └── test_regressions.py
 ├── docs/
-│   ├── ideas.md         # own brainstorm + AI review
-│   ├── design.md        # requirements, acceptance criteria, data flow
-│   ├── validation.md    # manual reference comparison (J1–J6)
+│   ├── ideas.md         # ความคิดก่อน AI + การทบทวนโดย AI
+│   ├── design.md        # ข้อกำหนด เกณฑ์การยอมรับ และผังข้อมูล
+│   ├── validation.md    # เปรียบเทียบผลคำนวณกับโปรแกรม (J1–J6)
 │   └── superpowers/
-│       └── plans/       # implementation plan
+│       └── plans/       # แผนการพัฒนา
 └── outputs/
     └── transfer_curve.png
 ```
 
-## Note
+## หมายเหตุ
 
-This is an idealised **DC teaching model**, not a device characterisation or a
-guarantee of real-device performance in every operating region.
+นี่เป็น **แบบจำลองกระแสตรงสำหรับการเรียนการสอนแบบอุดมคติ** ไม่ใช่การรับรองประสิทธิภาพของอุปกรณ์จริงในทุกบริเวณการทำงาน

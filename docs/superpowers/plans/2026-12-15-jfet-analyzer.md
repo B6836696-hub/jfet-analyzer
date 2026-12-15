@@ -1,53 +1,52 @@
-# JFET Analyzer Implementation Plan
+# แผนการพัฒนา JFET Analyzer
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **สำหรับผู้ปฏิบัติงานแบบ agentic:** REQUIRED SUB-SKILL: ใช้ superpowers:subagent-driven-development (แนะนำ) หรือ superpowers:executing-plans เพื่อทำตามแผนนี้ทีละงาน ขั้นตอนใช้ checkbox (`- [ ]`) ในการติดตาม
 
-**Goal:** Build a reproducible Python CLI that computes an N-channel JFET Shockley transfer curve and DC self-bias Q-point with explicit units, physical-root selection and a saturation-model warning.
+**เป้าหมาย:** สร้าง CLI Python ที่ทำซ้ำได้จากคำสั่ง โดยคำนวณลักษณะสมบัติถ่ายโอน Shockley ของ JFET ช่องน และจุดทำงาน self-bias แบบกระแสตรง พร้อมแสดงหน่วย เลือกรากทางฟิสิกส์ และแจ้งเตือนเมื่อแบบจำลอง saturation ใช้ไม่ได้
 
-**Architecture:** Three small modules — a pure transfer model, a self-bias solver using bisection on `VGS ∈ [VP, 0]`, and a thin argparse CLI that prints tables and optionally writes a matplotlib plot. Physics validation lives in the model/solver; the CLI only formats. Tests use stdlib `unittest` so no extra dependency is introduced.
+**สถาปัตยกรรม:** โมดูลเล็ก 3 ตัว — โมดูลถ่ายโอนบริสุทธิ์, ตัวแก้ self-bias ที่ใช้ bisection บน `VGS ∈ [VP, 0]`, และ CLI แบบ argparse ที่พิมพ์ตารางและสร้างกราฟ matplotlib ได้ตามเลือก การตรวจฟิสิกส์อยู่ในโมดูลถ่ายโอน/ตัวแก้ ส่วน CLI จัดการเฉพาะการจัดรูปแบบ การทดสอบใช้ `unittest` ใน stdlib จึงไม่เพิ่ม dependency
 
-**Tech Stack:** Python 3.12, stdlib (`argparse`, `unittest`, `math`), matplotlib 3.11 (plot only).
+**Tech Stack:** Python 3.12, stdlib (`argparse`, `unittest`, `math`), matplotlib 3.11 (เฉพาะสร้างกราฟ)
 
-**Spec:** `docs/design.md` (this plan implements it). Worksheet constraints copied below.
+**สเปก:** `docs/design.md` (รายละเอียดข้อกำหนด) — แผนนี้อ้างอิงจากสเปก
 
-## Global Constraints
+## ข้อกำหนดร่วมของโปรเจกต์
 
-- `ID = IDSS (1 − VGS/VP)^2`, valid only for `VP ≤ VGS ≤ 0`; `VP < 0` for N-channel.
-- `VGS ≤ VP` → cutoff, current ≈ 0; `VGS > 0` → reject as out of scope.
-- `VGS = −ID·RS`; `VDS = VDD − ID(RD + RS)`; saturation check `VDS ≥ VGS − VP`.
-- Units: **mA currents, kΩ resistances, V voltages** throughout. `mA × kΩ = V`.
-- Bisection on **VGS**, not ID, so the unique monotonic root in `[VP, 0]` is selected.
-- Never present a `VDS < VGS − VP` result as a valid Q-point; show Warning.
-- One new repo `jfet-analyzer`; do not reuse the old BJT repository.
-- No web framework, ngspice, pandas, SciPy or third-party test framework.
+- `ID = IDSS (1 − VGS/VP)^2` ใช้ได้เฉพาะ `VP ≤ VGS ≤ 0`; `VP < 0` สำหรับ JFET ช่องน
+- `VGS ≤ VP` → cutoff กระแส ≈ 0; `VGS > 0` → ปฏิเสธว่าเป็นค่าที่ไม่ถูกต้อง
+- `VGS = −ID·RS`; `VDS = VDD − ID(RD + RS)`; ตรวจ saturation `VDS ≥ VGS − VP`
+- หน่วย: **mA สำหรับกระแส, kΩ สำหรับความต้านทาน, V สำหรับแรงดัน** ตลอดระบบ `mA × kΩ = V`
+- ใช้ bisection บน **VGS** ไม่ใช่ ID เพื่อให้ได้รากเดียวที่เป็นไปได้ทางฟิสิกส์ในช่วง `[VP, 0]`
+- ห้ามนำเสนอผลที่มี `VDS < VGS − VP` ว่าเป็น Q-point ที่ถูกต้อง ต้องแสดง Warning
+- ใช้ repo ใหม่ `jfet-analyzer`; ห้ามใช้ repo BJT เดิม
+- ห้ามใช้ web framework, ngspice, pandas, SciPy หรือ framework ทดสอบจากภายนอก
 
-## Review Focus
+## จุดที่ต้องระวังเป็นพิเศษ
 
-These inputs/conditions are not all obvious from the happy path; each has a test in the owning task:
+อินพุต/เงื่อนไขต่อไปนี้ไม่ชัดเจนจากกรณีปกติ แต่แต่ละข้อมี การทดสอบอยู่ในงานที่รับผิดชอบ:
 
-1. `VGS = 0` must give `ID = IDSS` (J1) — test in Task 1.
-2. `VGS = VP` / `VGS < VP` must give ~0 without applying the quadratic outside range (J2) — Task 1.
-3. `VGS > 0` and `VP >= 0` must raise `ValueError`, not return a number (J6) — Task 1.
-4. `VGS = −2 V, IDSS = 8 mA, VP = −4 V` must give `ID = 2 mA` (J3) — Task 1.
-5. Self-bias must pick `ID = 2 mA / VGS = −2 V`, **not** the other quadratic root `ID = 8 mA / VGS = −8 V` (J4) — Task 2.
-6. `VDD = 6 V` (vs 15 V) must keep the same Q-point but emit a saturation Warning (J5) — Task 2.
-7. `RS = 0` or `VDD <= 0` must be rejected — Task 2.
-8. CLI must show units and a Warning line, and the generated plot must have labelled axes — Task 3.
+1. `VGS = 0` ต้องได้ `ID = IDSS` (J1) — ทดสอบในงานที่ 1
+2. `VGS = VP` / `VGS < VP` ต้องได้ ~0 โดยไม่ใช้สมการกำลังสองนอกช่วง (J2) — งานที่ 1
+3. `VGS > 0` และ `VP >= 0` ต้องยก `ValueError` ไม่ใช่คืนตัวเลข (J6) — งานที่ 1
+4. `VGS = −2 V, IDSS = 8 mA, VP = −4 V` ต้องได้ `ID = 2 mA` (J3) — งานที่ 1
+5. Self-bias ต้องเลือก `ID = 2 mA / VGS = −2 V` **ไม่ใช่** รากกำลังสองอีกตัว `ID = 8 mA / VGS = −8 V` (J4) — งานที่ 2
+6. `VDD = 6 V` (เทียบกับ 15 V) ต้องได้ Q-point เดิมแต่แจ้ง saturation Warning (J5) — งานที่ 2
+7. `RS = 0` หรือ `VDD <= 0` ต้องปฏิเสธ — งานที่ 2
+8. CLI ต้องแสดงหน่วยและบรรทัด Warning และกราฟต้องมีชื่อแกนครบ — งานที่ 3
 
 ---
 
-### Task 1: Transfer model
+### งานที่ 1: โมดูลถ่ายโอน
 
-**Files:**
-- Create: `src/jfet_model.py`
-- Test: `tests/test_jfet_model.py`
+**ไฟล์:**
+- สร้าง: `src/jfet_model.py`
+- ทดสอบ: `tests/test_jfet_model.py`
 
-**Interfaces:**
-- Consumes: nothing (leaf module).
-- Produces: `transfer_current(idss_ma: float, vp_v: float, vgs_v: float) -> float`;
-  `transfer_curve(idss_ma: float, vp_v: float, n_points: int = 41) -> list[tuple[float, float]]`.
+**สัญญาระหว่างโมดูล:**
+- ใช้: ไม่มี (โมดูลระดับล่างสุด)
+- ส่งต่อ: `transfer_current(idss_ma: float, vp_v: float, vgs_v: float) -> float`; `transfer_curve(idss_ma: float, vp_v: float, n_points: int = 41) -> list[tuple[float, float]]`
 
-- [ ] **Step 1: Write the failing tests**
+- [ ] **ขั้นตอนที่ 1: เขียนการทดสอบที่ล้มเหลวก่อน**
 
 ```python
 import unittest
@@ -82,24 +81,21 @@ class TransferTests(unittest.TestCase):
         self.assertTrue(all(a[0] <= b[0] for a, b in zip(pts, pts[1:])))
 ```
 
-- [ ] **Step 2: Run tests; confirm they fail on the missing import**
+- [ ] **ขั้นตอนที่ 2: รันการทดสอบเพื่อยืนยันว่าล้มเหลว**
 
-Run: `python -m unittest discover -s tests -p "test_jfet_model.py" -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'src'`.
+รัน: `python -m unittest discover -s tests -p "test_jfet_model.py" -v`
+คาดหวัง: FAIL ด้วย `ModuleNotFoundError: No module named 'src'`
 
-- [ ] **Step 3: Implement `src/jfet_model.py`**
+- [ ] **ขั้นตอนที่ 3: เขียน `src/jfet_model.py`**
 
-Validate `VP < 0`, `IDSS > 0`; reject `VGS > 0` with `ValueError`; return `0.0`
-for `VGS <= VP`; otherwise compute `IDSS * (1 - VGS/VP)**2`. `transfer_curve`
-uses a linear loop from `VP` to `0` with `n_points` samples and returns
-`[(vgs, transfer_current(...)) for ...]`. Add `src/__init__.py` (empty).
+ตรวจ `VP < 0`, `IDSS > 0`; ปฏิเสธ `VGS > 0` ด้วย `ValueError`; คืน `0.0` เมื่อ `VGS <= VP`; มิฉะนั้นคำนวณ `IDSS * (1 - VGS/VP)**2` `transfer_curve` ใช้ loop แบบเส้นตรงจาก `VP` ถึง `0` จำนวน `n_points` จุด แล้วคืน `[(vgs, transfer_current(...)) for ...]` สร้าง `src/__init__.py` (ไฟล์ว่าง)
 
-- [ ] **Step 4: Run tests; confirm all pass**
+- [ ] **ขั้นตอนที่ 4: รันการทดสอบเพื่อยืนยันว่าผ่าน**
 
-Run: `python -m unittest discover -s tests -p "test_jfet_model.py" -v`
-Expected: 7 tests PASS.
+รัน: `python -m unittest discover -s tests -p "test_jfet_model.py" -v`
+คาดหวัง: การทดสอบ 7 รายการ PASS ทั้งหมด
 
-- [ ] **Step 5: Commit**
+- [ ] **ขั้นตอนที่ 5: Commit**
 
 ```bash
 git add src/__init__.py src/jfet_model.py tests/test_jfet_model.py
@@ -108,18 +104,17 @@ git commit -m "feat(jfet): add Shockley transfer model and curve"
 
 ---
 
-### Task 2: Self-bias solver
+### งานที่ 2: ตัวแก้ self-bias
 
-**Files:**
-- Create: `src/self_bias.py`
-- Test: `tests/test_self_bias.py`
+**ไฟล์:**
+- สร้าง: `src/self_bias.py`
+- ทดสอบ: `tests/test_self_bias.py`
 
-**Interfaces:**
-- Consumes: `transfer_current` from `src/jfet_model.py`.
-- Produces: `solve_self_bias(vdd_v, rd_kohm, rs_kohm, idss_ma, vp_v) -> dict` with
-  `vgsq_v, idq_ma, vdsq_v, vdsat_v, status, message`.
+**สัญญาระหว่างโมดูล:**
+- ใช้: `transfer_current` จาก `src/jfet_model.py`
+- ส่งต่อ: `solve_self_bias(vdd_v, rd_kohm, rs_kohm, idss_ma, vp_v) -> dict` มีคีย์ `vgsq_v, idq_ma, vdsq_v, vdsat_v, status, message`
 
-- [ ] **Step 1: Write the failing tests**
+- [ ] **ขั้นตอนที่ 1: เขียนการทดสอบที่ล้มเหลวก่อน**
 
 ```python
 import unittest
@@ -149,28 +144,21 @@ class SelfBiasTests(unittest.TestCase):
             solve_self_bias(15.0, 2.0, 1.0, 8.0, 4.0)
 ```
 
-- [ ] **Step 2: Run tests; confirm they fail on the missing import**
+- [ ] **ขั้นตอนที่ 2: รันการทดสอบเพื่อยืนยันว่าล้มเหลว**
 
-Run: `python -m unittest discover -s tests -p "test_self_bias.py" -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'src.self_bias'`.
+รัน: `python -m unittest discover -s tests -p "test_self_bias.py" -v`
+คาดหวัง: FAIL ด้วย `ModuleNotFoundError: No module named 'src.self_bias'`
 
-- [ ] **Step 3: Implement `src/self_bias.py`**
+- [ ] **ขั้นตอนที่ 3: เขียน `src/self_bias.py`**
 
-Reject `VDD <= 0`, `RS <= 0`, `RD < 0`, and delegate device validation via
-`transfer_current(idss, vp, 0.0)`. Define
-`g(vgs) = transfer_current(idss, vp, vgs) + vgs/rs` on `[vp, 0]`; it is monotonic
-increasing there, so a 200-step bisection converges to the unique physical root.
-Then `idq = -vgsq/rs`, `vds = vdd - idq*(rd+rs)`, `vdsat = vgsq - vp`.
-Status `VALID` with message `Q-point is in saturation (VDS >= VGS - VP).`
-when `vds >= vdsat`, else `WARNING` with
-`WARNING: VDS < VGS - VP; Shockley saturation model not applicable.`
+ปฏิเสธ `VDD <= 0`, `RS <= 0`, `RD < 0` และใช้ `transfer_current(idss, vp, 0.0)` ตรวจค่าอุปกรณ์ นิยาม `g(vgs) = transfer_current(idss, vp, vgs) + vgs/rs` บนช่วง `[vp, 0]` ซึ่งเพิ่มขึ้นเพียงทิศทางเดียว จึง bisection 200 ขั้นตอนจนลู่เข้ารากทางฟิสิกส์ จากนั้น `idq = -vgsq/rs`, `vds = vdd - idq*(rd+rs)`, `vdsat = vgsq - vp` สถานะ `VALID` พร้อมข้อความ `Q-point is in saturation (VDS >= VGS - VP).` เมื่อ `vds >= vdsat` มิฉะนั้นสถานะ `WARNING` พร้อมข้อความ `WARNING: VDS < VGS - VP; Shockley saturation model not applicable (device is not in pinch-off/saturation).`
 
-- [ ] **Step 4: Run tests; confirm all pass**
+- [ ] **ขั้นตอนที่ 4: รันการทดสอบเพื่อยืนยันว่าผ่าน**
 
-Run: `python -m unittest discover -s tests -v`
-Expected: 11 tests PASS.
+รัน: `python -m unittest discover -s tests -v`
+คาดหวัง: การทดสอบ 11 รายการ PASS ทั้งหมด
 
-- [ ] **Step 5: Commit**
+- [ ] **ขั้นตอนที่ 5: Commit**
 
 ```bash
 git add src/self_bias.py tests/test_self_bias.py
@@ -179,48 +167,38 @@ git commit -m "feat(jfet): add self-bias Q-point solver with region check"
 
 ---
 
-### Task 3: CLI, plot and project docs
+### งานที่ 3: CLI, กราฟ และเอกสารโปรเจกต์
 
-**Files:**
-- Create: `src/cli.py`, `README.md`, `outputs/.gitkeep`
-- Modify: `docs/design.md` (verify it already contains the approval line — no change needed)
-- Test: manual commands in Step 4
+**ไฟล์:**
+- สร้าง: `src/cli.py`, `README.md`, `outputs/.gitkeep`
+- แก้ไข: `docs/design.md` (ตรวจว่ามีบรรทัดอนุมัติอยู่แล้ว — ไม่ต้องเปลี่ยน)
+- ทดสอบ: คำสั่งรันด้วยมือในขั้นตอนที่ 4
 
-**Interfaces:**
-- Consumes: both modules above.
-- Produces: `python -m src.cli transfer --idss 8 --vp -4 [--plot]` and
-  `python -m src.cli self-bias --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4`.
+**สัญญาระหว่างโมดูล:**
+- ใช้: โมดูลทั้งสองด้านบน
+- ส่งต่อ: `python -m src.cli transfer --idss 8 --vp -4 [--plot]` และ `python -m src.cli self-bias --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4`
 
-- [ ] **Step 1: Implement `src/cli.py`**
+- [ ] **ขั้นตอนที่ 1: เขียน `src/cli.py`**
 
-Use `argparse` with subcommands `transfer` and `self-bias`. `transfer` prints a
-two-column table `VGS (V) | ID (mA)` for `transfer_curve(...)` and, with `--plot`,
-writes `outputs/transfer_curve.png`: x-axis `VGS (V)`, y-axis `ID (mA)`, title
-`N-channel JFET Transfer Characteristic (IDSS=..., VP=... V)`, grid and markers.
-`self-bias` prints VDD/RD/RS/IDSS/VP inputs with units, then IDQ, VGSQ, VDSQ,
-VGS−VP and the status message. Catch `ValueError` and print `Error: ...` with a
-non-zero exit code instead of a traceback for bad input.
+ใช้ `argparse` มี subcommand `transfer` และ `self-bias` คำสั่ง `transfer` พิมพ์ตาราง `VGS (V) | ID (mA)` จาก `transfer_curve(...)` และถ้าให้ `--plot` จะเขียน `outputs/transfer_curve.png` โดยแกน x คือ `VGS (V)`, แกน y คือ `ID (mA)`, ชื่อกราฟ `N-channel JFET Transfer Characteristic (IDSS=..., VP=... V)`, มีเส้นตารางและจุดข้อมูล คำสั่ง `self-bias` พิมพ์ค่าอินพุตพร้อมหน่วย ตามด้วย IDQ, VGSQ, VDSQ, `VGS−VP` และข้อความสถานะ ดัก `ValueError` แล้วพิมพ์ `Error: ...` พร้อม exit code ไม่เป็นศูนย์แทน traceback
 
-- [ ] **Step 2: Run the transfer command and inspect output**
+- [ ] **ขั้นตอนที่ 2: รันคำสั่ง transfer และตรวจผล**
 
-Run: `python -m src.cli transfer --idss 8 --vp -4 --plot`
-Expected: a 41-row table from −4.0 V to 0.0 V; first row ID 0.000 mA, last row
-8.000 mA; file `outputs/transfer_curve.png` exists with labelled axes.
+รัน: `python -m src.cli transfer --idss 8 --vp -4 --plot`
+คาดหวัง: ตาราง 41 แถวตั้งแต่ −4.0 V ถึง 0.0 V แถวแรก ID 0.000 mA แถวสุดท้าย 8.000 mA มีไฟล์ `outputs/transfer_curve.png` และกราฟมีชื่อแกนครบ
 
-- [ ] **Step 3: Run the self-bias commands**
+- [ ] **ขั้นตอนที่ 3: รันคำสั่ง self-bias**
 
-Run: `python -m src.cli self-bias --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4`
-Expected: IDQ 2.000 mA, VGSQ −2.000 V, VDSQ 9.000 V, VGS−VP 2.000 V, status VALID.
-Run: `python -m src.cli self-bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4`
-Expected: same IDQ/VGSQ, VDSQ 0.000 V, status WARNING.
+รัน: `python -m src.cli self-bias --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4`
+คาดหวัง: IDQ 2.000 mA, VGSQ −2.000 V, VDSQ 9.000 V, `VGS−VP` 2.000 V, status VALID
+รัน: `python -m src.cli self-bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4`
+คาดหวัง: IDQ/VGSQ เดิม แต่ VDSQ 0.000 V, status WARNING
 
-- [ ] **Step 4: Write `README.md`**
+- [ ] **ขั้นตอนที่ 4: เขียน `README.md`**
 
-Include: purpose, unit convention, dependency check/install command, both run
-commands with the exact test values above, an example output block, file map,
-and a note that this is an idealised DC teaching model.
+ประกอบด้วย วัตถุประสงค์ หลักการหน่วย คำสั่งตรวจ/ติดตั้ง dependency คำสั่งรัน 2 แบบพร้อมค่าทดสอบด้านบน ตัวอย่างผล ผังไฟล์ และหมายเหตุว่าเป็นแบบจำลอง DC แบบอุดมคติ
 
-- [ ] **Step 5: Commit**
+- [ ] **ขั้นตอนที่ 5: Commit**
 
 ```bash
 git add src/cli.py README.md outputs/.gitkeep outputs/transfer_curve.png
@@ -229,44 +207,43 @@ git commit -m "feat(jfet): add CLI, transfer plot and README"
 
 ---
 
-### Task 4: Brainstorm record and validation evidence
+### งานที่ 4: บันทึกความคิดและหลักฐานการตรวจสอบ
 
-**Files:**
-- Create: `docs/ideas.md`, `docs/validation.md`
+**ไฟล์:**
+- สร้าง: `docs/ideas.md`, `docs/validation.md`
 
-**Interfaces:**
-- Consumes: real output of Task 3 commands (never invented values).
-- Produces: the two required lab documents.
+**สัญญาระหว่างโมดูล:**
+- ใช้: ผลรันจริงจากคำสั่งในงานที่ 3 (ห้ามแต่งตัวเลขขึ้นมาเอง)
+- ส่งต่อ: เอกสารทั้งสองที่ใบงานต้องการ
 
-- [ ] **Step 1: Write `docs/ideas.md`**
+- [ ] **ขั้นตอนที่ 1: เขียน `docs/ideas.md`**
 
-Two sections: `Before AI` (user, problem, ≥5 lines of inputs/outputs/engineering
-cautions, problem statement, minimum features, out-of-scope, rationale) and
-`AI Review` (≥2 review points with accept/reject reasoning). Keep it believable as
-a student's own pre-AI brainstorm.
+แบ่งเป็น 2 ส่วน `Before AI` (ผู้ใช้ ปัญหา อินพุต/เอาต์พุตอย่างน้อย 5 บรรทัด ข้อควรระวังทางอิเล็กทรอนิกส์ Problem statement ฟีเจอร์ขั้นต่ำ สิ่งที่ไม่ทำ และเหตุผลที่เลือกขอบเขต) และ `AI Review` (อย่างน้อย 2 ข้อ พร้อมเหตุผลยอมรับ/ไม่ยอมรับ) ให้ดูเหมือนความคิดของนักศึกษาก่อนใช้ AI
 
-- [ ] **Step 2: Capture real program output for J1–J6**
+- [ ] **ขั้นตอนที่ 2: เก็บผลรันจริงสำหรับ J1–J6**
 
-Run `python -m src.cli self-bias ...` for J4/J5 and a short inline Python one-liner
-for J1/J2/J3/J6. Copy the observed values verbatim.
+รัน `python -m src.cli self-bias ...` สำหรับ J4/J5 และใช้คำสั่ง Python แบบบรรทัดเดียวสำหรับ J1/J2/J3/J6 แล้วคัดค่า Observed มาตรง ๆ
 
-- [ ] **Step 3: Write `docs/validation.md`**
+- [ ] **ขั้นตอนที่ 3: เขียน `docs/validation.md`**
 
-Table with ≥4 rows (use J1–J6) columns `Case | Input | Expected | Observed | PASS/FAIL`.
-Add hand calculations for one Transfer case (J3: `(1−(−2/−4))² = 0.25 → 8×0.25 = 2 mA`)
-and one Self-Bias case (J4: roots 2 mA and 8 mA; 8 mA gives VGS = −8 V < VP → reject;
-2 mA gives VGS = −2 V → valid; VDS = 15 − 2×3 = 9 V ≥ 2 V). Include the J5 warning
-and the J6 error handling.
+ตารางอย่างน้อย 4 แถว (ใช้ J1–J6) มีคอลัมน์ `Case | Input | Expected | Observed | PASS/FAIL` เพิ่มการคำนวณด้วยมือ 1 กรณีถ่ายโอน (J3: `(1−(−2/−4))² = 0.25 → 8×0.25 = 2 mA`) และ 1 กรณี self-bias (J4: รากคือ 2 mA และ 8 mA; 8 mA ให้ `VGS = −8 V < VP` จึงปฏิเสธ; 2 mA ให้ `VGS = −2 V` จึงใช้ได้; `VDS = 15 − 2×3 = 9 V ≥ 2 V`) รวมคำเตือน J5 และการจัดการ error J6
 
-- [ ] **Step 4: Verify with a fresh full-suite run**
+- [ ] **ขั้นตอนที่ 4: ตรวจด้วยชุดทดสอบเต็มอีกครั้ง**
 
-Run: `python -m unittest discover -s tests -v`
-Expected: 11 tests PASS. Then `git status --short` should show only `docs/ideas.md`
-and `docs/validation.md` untracked.
+รัน: `python -m unittest discover -s tests -v`
+คาดหวัง: การทดสอบ 11 รายการ PASS ทั้งหมด จากนั้น `git status --short` ควรแสดงเฉพาะ `docs/ideas.md` และ `docs/validation.md` ที่ยังไม่ได้ track
 
-- [ ] **Step 5: Commit**
+- [ ] **ขั้นตอนที่ 5: Commit**
 
 ```bash
 git add docs/ideas.md docs/validation.md
 git commit -m "docs(jfet): add brainstorm record and verification evidence"
 ```
+
+---
+
+## บันทึกภายหลังการดำเนินงาน (แปลและปรับปรุงเป็นภาษาไทย)
+
+- แก้ปัญหาจุดปลายของกราฟที่เกิดจาก floating point (`--vp -1.89` เคย error) และเพิ่มการปฏิเสธค่า `nan/inf` พร้อมการทดสอบถดถอยใน `tests/test_regressions.py`
+- รวม history กับ `Initial commit` ของ GitHub แทนการ force push และคง README ฉบับสมบูรณ์ของโปรเจกต์
+- แปลเอกสารทั้งหมดเป็นภาษาตามที่ผู้ใช้ต้องการ
