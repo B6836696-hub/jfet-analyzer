@@ -25,8 +25,9 @@ python -m unittest discover -s tests -v
 | J6c | `IDSS=0 mA` | ปฏิเสธ | `ValueError: IDSS must be positive (got 0 mA)` | **PASS** |
 | J6d | ค่าเข้าไม่ใช่จำนวนเช่น `--vdd nan` | ปฏิเสธ ห้ามพิมพ์ผล `nan` ที่ดูเหมือนถูกต้อง | `ValueError: VDD, RD, RS, IDSS and VP must be finite numbers` | **PASS** |
 | J7 | เปลี่ยนเฉพาะ `IDSS` จาก 8 เป็น 5 mA (`VP=−4 V, VGS=0`) (Step 5) | กราฟต้องเปลี่ยนจริง: แถวสุดท้าย `ID=5.000 mA` | `0.000 | 5.000` (เทียบกับ `IDSS=8` → `0.000 | 8.000`) | **PASS** |
+| J8 | `transfer --idss 8 --vp -4 --vdd 15 --rd 2 --rs 1 --plot` | แสดงจุด Q บนกราฟตรง `(VGSQ, IDQ) = (−2 V, 2 mA)` | พิมพ์ `Q-point: IDQ = 2.000 mA, VGSQ = -2.000 V` และ `Status: VALID`; ไฟล์ภาพเปลี่ยนจาก 48547 เป็น 53018 ไบต์ | **PASS** |
 
-ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **14 การทดสอบ ผ่านทั้งหมด (OK)**
+ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **17 การทดสอบ ผ่านทั้งหมด (OK)**
 
 ## การคำนวณด้วยมือ — กรณีถ่ายโอน 1 กรณี (J3)
 
@@ -85,7 +86,7 @@ python -m src.cli self-bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4
 | รายการ | ผลที่ได้ | PASS/FAIL |
 |---|---|---|
 | `git clone` สำเร็จ ได้โฟลเดอร์ครบ `docs/ src/ tests/ outputs/ README.md` | ครบทุกโฟลเดอร์ | **PASS** |
-| `python -m unittest discover -s tests -v` | `Ran 14 tests ... OK` | **PASS** |
+| `python -m unittest discover -s tests -v` | `Ran 17 tests ... OK` | **PASS** |
 | `python -m src.cli transfer --idss 8 --vp -4 --plot` | ตาราง `VGS (V) | ID (mA)` เริ่ม −4.000/0.000 สิ้นสุด 0.000/8.000; สร้าง `outputs/transfer_curve.png` ขนาด 48547 ไบต์ | **PASS** |
 | `python -m src.cli self-bias ... --vdd 15 ...` | `IDQ=2.000 mA, VGSQ=−2.000 V, VGS−VP=2.000 V, Status: VALID` | **PASS** |
 | `python -m src.cli self-bias ... --vdd 6 ...` | Q-point เดิม, `Status: WARNING` พร้อมข้อความเตือน | **PASS** |
@@ -96,6 +97,6 @@ python -m src.cli self-bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4
 |---|---|---|
 | Individual Brainstorm + Scope/Requirements | 2 | `docs/ideas.md` (Before AI → AI Review) + `docs/design.md` ข้อ 2–5 (FR 3+, NFR 2+, Acceptance 4+) |
 | Architecture / Data Contract | 2 | `docs/design.md` ข้อ 6 (Diagram Mermaid) + ข้อ 7 (ตาราง Data Contract พร้อมหน่วย) |
-| Working Python Transfer + Self-Bias | 3 | `src/jfet_model.py`, `src/self_bias.py`, `src/cli.py`, `outputs/transfer_curve.png`, `tests/` (14 tests) |
+| Working Python Transfer + Self-Bias | 3 | `src/jfet_model.py`, `src/self_bias.py`, `src/cli.py`, `outputs/transfer_curve.png`, `tests/` (17 tests) |
 | Engineering Verification | 2 | `docs/validation.md` ตาราง J1–J6, สมการอ้างอิง 2 กรณี, ตรวจ Physical Region ใน J5 |
 | GitHub / README / Reproducibility | 1 | Repository `B6836696-hub/jfet-analyzer`, `README.md`, ผล clone ใหม่ด้านบน |

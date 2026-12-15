@@ -6,7 +6,7 @@
 
 ![ลักษณะสมบัติถ่ายโอนของ N-channel JFET — ID (mA) เทียบ VGS (V)](outputs/transfer_curve.png)
 
-*ภาพที่ 1 · กราฟที่สร้างจากคำสั่ง `python -m src.cli transfer --idss 8 --vp -4 --plot` — แกน x คือ `VGS (V)`, แกน y คือ `ID (mA)` และแต่ละจุดคือค่าที่คำนวณจากสมการ Shockley ที่ช่วง `−4 V ≤ VGS ≤ 0 V`*
+*ภาพที่ 1 · กราฟที่สร้างจากคำสั่ง `python -m src.cli transfer --idss 8 --vp -4 --vdd 15 --rd 2 --rs 1 --plot` — แกน x คือ `VGS (V)`, แกน y คือ `ID (mA)` จุดสีเขียวคือค่าจากสมการ Shockley ในช่วง `−4 V ≤ VGS ≤ 0 V` และ **จุดสีส้มคือจุด Q แบบ self-bias** ที่ `VGSQ = −2 V, IDQ = 2 mA` พร้อมเส้นประนำทาง*
 
 ## หลักการเรื่องหน่วย (สำคัญมาก)
 
@@ -37,6 +37,14 @@ python -m pip install matplotlib  # หากการตรวจด้าน�
 
 ```bash
 python -m src.cli transfer --idss 8 --vp -4 --plot
+```
+
+ถ้าต้องการให้ **แสดงจุด Q บนกราฟด้วย** ให้ส่งค่าสำหรับ self-bias เพิ่ม (`--vdd --rd --rs` ต้องใส่พร้อมกัน):
+
+```bash
+python -m src.cli transfer --idss 8 --vp -4 --vdd 15 --rd 2 --rs 1 --plot
+# Q-point: IDQ = 2.000 mA, VGSQ = -2.000 V
+# Status: VALID
 ```
 
 หาจุดทำงาน self-bias — กรณีปกติ:
@@ -86,7 +94,7 @@ python -m unittest discover -s tests -v
 ข้อ J1–J3 ตรวจ **Transfer Model** ส่วน J4–J5 ตรวจ **Self-Bias และ Operating Region**; J6 ตรวจขีดจำกัดของแบบจำลอง
 การเลือก root ใน J4: รากที่ได้คือ `2 mA` และ `8 mA` — `8 mA` ให้ `VGS = −8 V < VP` จึงปฏิเสธ เหลือ `2 mA` ที่อยู่ในช่วง `[VP, 0]`
 
-ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **14/14 ผ่าน**
+ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **17/17 ผ่าน**
 
 ## โครงสร้างไฟล์
 
@@ -101,11 +109,12 @@ jfet-analyzer/
 ├── tests/
 │   ├── test_jfet_model.py
 │   ├── test_self_bias.py
-│   └── test_regressions.py
+│   ├── test_regressions.py
+│   └── test_cli_qpoint.py
 ├── docs/
 │   ├── ideas.md         # ความคิดก่อน AI + การทบทวนโดย AI
 │   ├── design.md        # ข้อกำหนด เกณฑ์การยอมรับ และผังข้อมูล
-│   ├── validation.md    # เปรียบเทียบผลคำนวณกับโปรแกรม (J1–J7)
+│   ├── validation.md    # เปรียบเทียบผลคำนวณกับโปรแกรม (J1–J8)
 │   └── superpowers/
 │       └── plans/       # แผนการพัฒนา
 └── outputs/
@@ -116,7 +125,7 @@ jfet-analyzer/
 
 - Repository: https://github.com/B6836696-hub/jfet-analyzer
 - Commit SHA ล่าสุด (ใช้ส่ง Moodle): รันคำสั่ง `git rev-parse HEAD` ในโฟลเดอร์โปรเจกต์ (หรือดูที่หน้า Repository บน GitHub)
-- ทดสอบความสามารถในการทำซ้ำ: `git clone` แล้วรันคำสั่งข้างต้นจากโฟลเดอร์ใหม่ → 14/14 tests ผ่าน, กราฟและ Q-point ตรงกัน (รายละเอียดใน `docs/validation.md`)
+- ทดสอบความสามารถในการทำซ้ำ: `git clone` แล้วรันคำสั่งข้างต้นจากโฟลเดอร์ใหม่ → 17/17 tests ผ่าน, กราฟและ Q-point ตรงกัน (รายละเอียดใน `docs/validation.md`)
 - ตารางหลักฐานตรงตาม Rubric ทั้ง 5 แถวอยู่ใน `docs/validation.md`
 
 ## หมายเหตุ

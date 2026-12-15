@@ -12,7 +12,13 @@ from src.jfet_model import transfer_curve
 from src.self_bias import solve_self_bias
 
 
-def _plot_transfer(points: list[tuple[float, float]], idss_ma: float, vp_v: float, path: str) -> None:
+def _plot_transfer(
+    points: list[tuple[float, float]],
+    idss_ma: float,
+    vp_v: float,
+    path: str,
+    q: dict | None = None,
+) -> None:
     try:
         import matplotlib
 
@@ -26,6 +32,14 @@ def _plot_transfer(points: list[tuple[float, float]], idss_ma: float, vp_v: floa
     ids = [p[1] for p in points]
     fig, ax = plt.subplots(figsize=(7, 4.5))
     ax.plot(vgs, ids, color="#07766e", linewidth=2, marker="o", markersize=3)
+    if q is not None:
+        qvgs, qid = q["vgsq_v"], q["idq_ma"]
+        ax.plot([qvgs, qvgs], [0, qid], color="#a65a2c", linestyle="--", linewidth=1.2)
+        ax.plot([vp_v, qvgs], [qid, qid], color="#a65a2c", linestyle="--", linewidth=1.2)
+        ax.plot(qvgs, qid, marker="o", markersize=9, color="#a65a2c",
+                markeredgecolor="white", markeredgewidth=1.5, zorder=5,
+                label="Q (self-bias)")
+        ax.legend(loc="upper left")
     ax.axhline(0, color="#486275", linewidth=0.8)
     ax.axvline(0, color="#486275", linewidth=0.8)
     ax.set_xlabel(r"$V_{GS}$ (V)")
@@ -50,8 +64,19 @@ def _cmd_transfer(args: argparse.Namespace) -> None:
     print("-" * 23)
     for vgs, ids in points:
         print("%10.3f | %10.3f" % (vgs, ids))
+
+    q = None
+    if args.vdd is not None or args.rd is not None or args.rs is not None:
+        if None in (args.vdd, args.rd, args.rs):
+            raise ValueError("--vdd, --rd and --rs must be given together to mark Q on the plot")
+        q = solve_self_bias(args.vdd, args.rd, args.rs, args.idss, args.vp)
+        print()
+        print("Q-point: IDQ = %.3f mA, VGSQ = %.3f V" % (q["idq_ma"], q["vgsq_v"]))
+        print("Status: %s" % q["status"])
+        print(q["message"])
+
     if args.plot:
-        _plot_transfer(points, args.idss, args.vp, args.output)
+        _plot_transfer(points, args.idss, args.vp, args.output, q)
 
 
 def _cmd_self_bias(args: argparse.Namespace) -> None:
@@ -77,6 +102,9 @@ def build_parser() -> argparse.ArgumentParser:
     transfer.add_argument("--idss", type=float, required=True, help="IDSS in mA")
     transfer.add_argument("--vp", type=float, required=True, help="pinch-off voltage in V (negative)")
     transfer.add_argument("--points", type=int, default=41, help="number of samples (default 41)")
+    transfer.add_argument("--vdd", type=float, help="supply voltage in V (mark Q on the plot)")
+    transfer.add_argument("--rd", type=float, help="drain resistance in kOhm (with --vdd/--rs)")
+    transfer.add_argument("--rs", type=float, help="source resistance in kOhm (with --vdd/--rd)")
     transfer.add_argument("--plot", action="store_true", help="write a transfer curve PNG")
     transfer.add_argument("--output", default="outputs/transfer_curve.png", help="PNG path")
     transfer.set_defaults(func=_cmd_transfer)
