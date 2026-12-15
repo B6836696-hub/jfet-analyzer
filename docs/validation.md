@@ -24,6 +24,7 @@ python -m unittest discover -s tests -v
 | J6b | `VP=0 V` (JFET ช่องนต้องมี `VP<0`) | ปฏิเสธ | `ValueError: VP must be negative for an N-channel JFET (got 0 V)` | **PASS** |
 | J6c | `IDSS=0 mA` | ปฏิเสธ | `ValueError: IDSS must be positive (got 0 mA)` | **PASS** |
 | J6d | ค่าเข้าไม่ใช่จำนวนเช่น `--vdd nan` | ปฏิเสธ ห้ามพิมพ์ผล `nan` ที่ดูเหมือนถูกต้อง | `ValueError: VDD, RD, RS, IDSS and VP must be finite numbers` | **PASS** |
+| J7 | เปลี่ยนเฉพาะ `IDSS` จาก 8 เป็น 5 mA (`VP=−4 V, VGS=0`) (Step 5) | กราฟต้องเปลี่ยนจริง: แถวสุดท้าย `ID=5.000 mA` | `0.000 | 5.000` (เทียบกับ `IDSS=8` → `0.000 | 8.000`) | **PASS** |
 
 ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **14 การทดสอบ ผ่านทั้งหมด (OK)**
 
