@@ -4,6 +4,8 @@ Unit convention: currents in mA, resistances in kOhm, voltages in V.
 Because mA x kOhm = V, ``VGS = -ID * RS`` needs no unit conversion.
 """
 
+import math
+
 from src.jfet_model import transfer_current
 
 BISECTION_STEPS = 200
@@ -26,6 +28,8 @@ def solve_self_bias(
 
     Returns a dict with: vgsq_v, idq_ma, vdsq_v, vdsat_v, status, message.
     """
+    if not all(math.isfinite(v) for v in (vdd_v, rd_kohm, rs_kohm, idss_ma, vp_v)):
+        raise ValueError("VDD, RD, RS, IDSS and VP must be finite numbers")
     if vdd_v <= 0:
         raise ValueError("VDD must be positive (got %r V)" % vdd_v)
     if rd_kohm < 0:

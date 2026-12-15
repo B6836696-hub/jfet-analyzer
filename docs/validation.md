@@ -20,10 +20,11 @@ python -m unittest discover -s tests -v
 | J2b | same, `VGS=−5 V` (below VP) | `ID ≈ 0 mA`, no quadratic outside range | `0.0` | **PASS** |
 | J3 | `IDSS=8 mA, VP=−4 V, VGS=−2 V` | `ID = 2 mA` | `2.0` | **PASS** |
 | J4 | `VDD=15 V, RD=2 kΩ, RS=1 kΩ, IDSS=8 mA, VP=−4 V` | `IDQ=2 mA, VGSQ=−2 V, VDSQ=9 V`, `VGS=−ID·RS`, `VDS≥VGS−VP=2 V`, VALID | `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=9.000 V, VGS−VP=2.000 V, Status: VALID` | **PASS** |
-| J5 | same as J4 but `VDD=6 V` | same Q-point, but `VDS=0 V < 2 V` → Warning (not false success) | `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=0.000 V, Status: WARNING` + `WARNING: VDS < VGS - VP; Shockley saturation model not applicable.` | **PASS** |
+| J5 | same as J4 but `VDD=6 V` | same Q-point, but `VDS=0 V < 2 V` → Warning (not false success) | `IDQ=2.000 mA, VGSQ=−2.000 V, VDSQ=0.000 V, Status: WARNING` + `WARNING: VDS < VGS - VP; Shockley saturation model not applicable (device is not in pinch-off/saturation).` | **PASS** |
 | J6a | `VGS=0.5 V > 0` | reject as out of scope | `ValueError: VGS > 0 is outside this lab's model scope (got 0.5 V)` | **PASS** |
 | J6b | `VP=0 V` (N-channel must have `VP<0`) | reject | `ValueError: VP must be negative for an N-channel JFET (got 0 V)` | **PASS** |
 | J6c | `IDSS=0 mA` | reject | `ValueError: IDSS must be positive (got 0 mA)` | **PASS** |
+| J6d | non-finite input e.g. `--vdd nan` | reject, never print plausible `nan` results | `ValueError: VDD, RD, RS, IDSS and VP must be finite numbers` | **PASS** |
 
 Automated suite: `python -m unittest discover -s tests -v` → **11 tests, OK**.
 
@@ -69,7 +70,8 @@ reports **WARNING** instead of presenting the numbers as a valid Q-point. ✓
 ## Notes
 
 - Units: mA × kΩ = V. No SI/mixed-unit multiplication was used.
-- Plot evidence: `outputs/transfer_curve.png` has labelled axes `VGS (V)` and
-  `ID (mA)`, grid, and is generated from the printed 41-point table (−4.0 → 0.0 V).
+- Plot evidence: `outputs/transfer_curve.png` has labelled axes rendered as
+  `V_GS (V)` and `I_D (mA)` (subscripted via matplotlib mathtext), grid, and is
+  generated from the printed 41-point table (−4.0 → 0.0 V).
 - No AI-drawn picture was substituted for computed results; every observed value
   above came from the program run commands listed at the top.

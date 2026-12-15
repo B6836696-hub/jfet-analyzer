@@ -61,7 +61,7 @@ python -m src.cli self-bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4
 ```
 
 Expected output: `VDSQ = 0.000 V`, `Status: WARNING`, with the message
-`WARNING: VDS < VGS - VP; Shockley saturation model not applicable.`
+`WARNING: VDS < VGS - VP; Shockley saturation model not applicable (device is not in pinch-off/saturation).`
 
 Run the automated checks:
 
