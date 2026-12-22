@@ -1,3 +1,78 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8"><title>FET Q-Point Analyzer — Lab 06</title></head>
-<body><h1>FET Bias & Q-Point Analyzer</h1><p>Loading UI… api/analyze</p></body></html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FET Bias &amp; Q-Point Analyzer — Lab 06</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">ENG29 2121 · LAB 06 · ENGINEERING ELECTRONICS</p>
+    <h1>FET Bias &amp; Q-Point Analyzer</h1>
+    <p class="sub">เลือกชนิด FET และวงจรไบอัส ปรับพารามิเตอร์ปัจจุบัน แล้วสังเกตจุด Q บนกราฟ Transfer × Bias Line และ Drain Load Line</p>
+    <p class="meta">JFET · d-MOSFET · e-MOSFET | EE01–EE09 | หน่วย V, kΩ, mA, mA/V²</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="card controls">
+    <div class="row">
+      <label class="case-pick"><strong>กรณีอ้างอิง / วงจร</strong>
+        <select id="caseSelect" aria-label="เลือกรหัสวงจร EE01–EE09"></select>
+      </label>
+      <div class="badges">
+        <span class="badge" id="deviceBadge">—</span>
+        <span class="badge alt" id="biasBadge">—</span>
+      </div>
+    </div>
+    <div id="paramGrid" class="param-grid"></div>
+    <div class="actions">
+      <button id="calcBtn" class="primary" type="button">คำนวณ Q-point</button>
+      <button id="resetBtn" type="button">ค่าเริ่มต้นของกรณี</button>
+      <span class="hint">ปรับค่าแล้วระบบคำนวณใหม่อัตโนมัติ</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div id="statusBanner" class="banner">กำลังโหลดข้อมูล…</div>
+    <div class="results">
+      <div class="stat"><span>I<sub>DQ</sub></span><b id="r_idq">—</b><small>mA</small></div>
+      <div class="stat"><span>V<sub>GSQ</sub></span><b id="r_vgsq">—</b><small>V</small></div>
+      <div class="stat"><span>V<sub>DSQ</sub></span><b id="r_vdsq">—</b><small>V</small></div>
+      <div class="stat"><span>V<sub>G</sub></span><b id="r_vg">—</b><small>V</small></div>
+      <div class="stat"><span>V<sub>S</sub></span><b id="r_vs">—</b><small>V</small></div>
+      <div class="stat"><span>V<sub>D</sub></span><b id="r_vd">—</b><small>V</small></div>
+      <div class="stat"><span>V<sub>GS</sub> − V<sub>P/T</sub></span><b id="r_vdsat">—</b><small>V</small></div>
+    </div>
+    <p class="equation" id="equationBox"></p>
+    <p class="message" id="messageBox"></p>
+    <div id="deltaBox" class="delta"></div>
+  </section>
+
+  <div class="grid-two">
+    <section class="card">
+      <h2>วงจรไบอัส (Schematic)</h2>
+      <svg id="schematic" viewBox="0 0 420 300" role="img" aria-label="แผนภาพวงจร FET ที่เลือก"></svg>
+    </section>
+    <section class="card">
+      <h2>A · Transfer Characteristic × Bias Line</h2>
+      <svg id="graphTransfer" viewBox="0 0 520 340" role="img" aria-label="กราฟจุดตัดสมการอุปกรณ์กับเส้นไบอัส"></svg>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>B · DC Drain Load Line</h2>
+    <svg id="graphLoad" viewBox="0 0 760 320" role="img" aria-label="กราฟเส้นโหลด Drain พร้อมจุด Q"></svg>
+  </section>
+
+  <footer>
+    แบบจำลอง DC อุดมคติสำหรับการเรียนการสอน · ตรวจ Operating Region ทุกครั้ง ·
+    <a href="/">หน้าหลัก</a>
+  </footer>
+</div>
+
+<script src="/web/app.js"></script>
+</body>
+</html>
