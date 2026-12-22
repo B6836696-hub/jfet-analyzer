@@ -1,4 +1,26 @@
-# เครื่องมือวิเคราะห์ JFET — Lab 05 (ENG29 2121)
+# เครื่องมือวิเคราะห์ FET Bias & Q-Point — Lab 05 + Lab 06 (ENG29 2121)
+
+Repository นี้เริ่มจาก **Lab 05** (โปรแกรม Python คำนวณ JFET Transfer + Self-Bias) และต่อยอดใน **Lab 06** เป็น **Web UI** สำหรับวิเคราะห์จุดทำงาน DC ของ FET ทั้งสามตระกูล **JFET, d-MOSFET, e-MOSFET** ครบ 9 กรณี **EE01–EE09** และ 4 วิธีไบอัส (Fixed, Self, Voltage-Divider, Drain-to-Gate Feedback) พร้อมกราฟ Transfer × Bias Line และ DC Drain Load Line
+
+## เริ่มใช้งาน Web UI (Lab 06)
+
+```bash
+python -m src.web_app --port 8000
+# เปิดเบราว์เซอร์ที่ http://127.0.0.1:8000
+```
+
+ไม่ต้องติดตั้ง Framework เพิ่ม (ใช้ Python Standard Library + HTML/CSS/JS ล้วน) เลือกรหัส EE01–EE09 ปรับพารามิเตอร์แล้วระบบคำนวณ `IDQ, VGSQ, VDSQ, VG, VS, VD` พร้อม `VALID / CUTOFF / WARNING / INVALID` และอัปเดต Schematic + กราฟทั้งสองทันที
+
+![หน้าจอ Web UI กรณี EE02 — JFET Self-Bias พร้อม Schematic, Transfer×Bias Line และ Drain Load Line](outputs/lab06_ui_ee02.jpeg)
+
+*ภาพที่ 0 · ตัวอย่างผลจริงจาก Web UI กรณี EE02: `IDQ = 2.000 mA, VGSQ = −2.000 V, VDSQ = 9.000 V, VALID`; จุด Q ปรากฏตรงจุดตัดของเส้น Transfer กับ Bias Line และบนเส้น Drain Load Line*
+
+หลักฐานการตรวจสอบครบทั้ง 9 กรณี สมการ 3 ตระกูล Sensitivity และ Model Limits อยู่ใน [`docs/lab06_validation.md`](docs/lab06_validation.md)
+แบบออกแบบระบบ Web อยู่ใน [`docs/lab06_design.md`](docs/lab06_design.md)
+
+---
+
+## ส่วน Lab 05: เครื่องมือวิเคราะห์ JFET (CLI)
 
 โปรแกรม Python ขนาดเล็กที่ตรวจสอบได้ง่าย สำหรับคำนวณ **ลักษณะสมบัติถ่ายโอนกระแสตรง (DC transfer characteristic)** และ **จุดทำงานแบบ self-bias กระแสตรง** ของ JFET ช่องนชนิดหนึ่ง (N-channel) ตามแบบจำลอง Shockley แบบอุดมคติที่ใช้ในใบงาน
 
@@ -150,7 +172,7 @@ VGS − VP = −2 − (−4) = 2 V
 
 โปรแกรมให้ `IDQ = 2.000 mA, VGSQ = −2.000 V, VDSQ = 0.000 V, Status: WARNING` → ตรงกัน ✓
 
-ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **17/17 ผ่าน**
+ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **34/34 ผ่าน**
 
 ## โครงสร้างไฟล์
 
@@ -161,27 +183,38 @@ jfet-analyzer/
 │   ├── __init__.py
 │   ├── jfet_model.py    # กระแส Shockley + ชุดข้อมูลกราฟ + ตรวจสอบค่าเข้า
 │   ├── self_bias.py     # หา Q-point ด้วย bisection + ตรวจบริเวณทำงาน
-│   └── cli.py           # คำสั่ง argparse และการแสดงผล
+│   ├── cli.py           # คำสั่ง argparse และการแสดงผล (Lab 05)
+│   ├── fet_core.py      # engine ฟิสิกส์ 9 กรณี EE01–EE09 (Lab 06)
+│   └── web_app.py       # HTTP server + /api/cases + /api/analyze (Lab 06)
+├── web/
+│   ├── index.html       # หน้า Web UI (Lab 06)
+│   ├── style.css
+│   └── app.js           # Schematic + กราฟ SVG + ปรับค่าสด
 ├── tests/
 │   ├── test_jfet_model.py
 │   ├── test_self_bias.py
 │   ├── test_regressions.py
-│   └── test_cli_qpoint.py
+│   ├── test_cli_qpoint.py
+│   ├── test_fet_core.py # 9 กรณี + root/region/cutoff/sensitivity
+│   └── test_web_app.py  # HTTP API smoke test
 ├── docs/
-│   ├── ideas.md         # ความคิดก่อน AI + การทบทวนโดย AI
-│   ├── design.md        # ข้อกำหนด เกณฑ์การยอมรับ และผังข้อมูล
+│   ├── ideas.md         # ความคิดก่อน AI + การทบทวนโดย AI (Lab 05)
+│   ├── design.md        # ข้อกำหนด เกณฑ์การยอมรับ และผังข้อมูล (Lab 05)
 │   ├── validation.md    # เปรียบเทียบผลคำนวณกับโปรแกรม (J1–J8)
+│   ├── lab06_design.md  # แบบออกแบบ Web UI Lab 06
+│   ├── lab06_validation.md  # หลักฐานวิศวกรรม EE01–EE09 + 5 คำถามสรุป
 │   └── superpowers/
 │       └── plans/       # แผนการพัฒนา
 └── outputs/
-    └── transfer_curve.png
+    ├── transfer_curve.png
+    └── lab06_ui_ee02.jpeg
 ```
 
 ## หลักฐานการส่งงาน
 
 - Repository: https://github.com/B6836696-hub/jfet-analyzer
 - Commit SHA ล่าสุด (ใช้ส่ง Moodle): รันคำสั่ง `git rev-parse HEAD` ในโฟลเดอร์โปรเจกต์ (หรือดูที่หน้า Repository บน GitHub)
-- ทดสอบความสามารถในการทำซ้ำ: `git clone` แล้วรันคำสั่งข้างต้นจากโฟลเดอร์ใหม่ → 17/17 tests ผ่าน, กราฟและ Q-point ตรงกัน (รายละเอียดใน `docs/validation.md`)
+- ทดสอบความสามารถในการทำซ้ำ: `git clone` แล้วรันคำสั่งข้างต้นจากโฟลเดอร์ใหม่ → 34/34 tests ผ่าน, กราฟและ Q-point ตรงกัน (รายละเอียดใน `docs/validation.md`)
 - ตารางหลักฐานตรงตาม Rubric ทั้ง 5 แถวอยู่ใน `docs/validation.md`
 
 ## หมายเหตุ
