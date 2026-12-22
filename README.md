@@ -18,6 +18,18 @@ python -m src.web_app --port 8000
 หลักฐานการตรวจสอบครบทั้ง 9 กรณี สมการ 3 ตระกูล Sensitivity และ Model Limits อยู่ใน [`docs/lab06_validation.md`](docs/lab06_validation.md)
 แบบออกแบบระบบ Web อยู่ใน [`docs/lab06_design.md`](docs/lab06_design.md)
 
+## สรุปหลักฐานตรวจสอบทางวิศวกรรม (Lab 06)
+
+| การตรวจ | หลักฐาน | สถานะ |
+|---|---|---|
+| Coverage | ระบบรองรับและรันได้จริงครบ **EE01–EE09** (JFET, d-MOSFET, e-MOSFET × Fixed, Self, Divider, Feedback) | ✅ |
+| Equation Consistency | แทนค่ามือเปรียบเทียบ `ID, VGS, VDS` อย่างน้อย 3 ตระกูล (EE02 JFET, EE04 d-MOSFET, EE08 e-MOSFET) ตรงกับโปรแกรม | ✅ |
+| Graphical Q-point | จุด Q ตรงจุดตัด Transfer × Bias Line และอยู่บน DC Drain Load Line ตามค่าที่แสดง (ยืนยันครบ 9/9) | ✅ |
+| Sensitivity | ปรับ `RS`, `VG`, `VT` แล้ว Q เคลื่อนตามสมการ พร้อมอธิบายทิศทางทางวงจร | ✅ |
+| Model Limits | แสดงตัวอย่าง `WARNING` (`VDD=6`), `CUTOFF` (`VG≤VT`) และ `INVALID` (`JFET VGS>0`) พร้อมเหตุผลที่ต้องเตือน | ✅ |
+
+ชุดทดสอบอัตโนมัติ `python -m unittest discover -s tests -v` → **41/41 ผ่าน** · รายละเอียดและคำตอบ 5 คำถามสรุปการเรียนรู้อยู่ใน [`docs/lab06_validation.md`](docs/lab06_validation.md)
+
 ---
 
 ## ส่วน Lab 05: เครื่องมือวิเคราะห์ JFET (CLI)
