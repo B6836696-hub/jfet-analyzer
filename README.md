@@ -18,6 +18,24 @@ python -m src.web_app --port 8000
 หลักฐานการตรวจสอบครบทั้ง 9 กรณี สมการ 3 ตระกูล Sensitivity และ Model Limits อยู่ใน [`docs/lab06_validation.md`](docs/lab06_validation.md)
 แบบออกแบบระบบ Web อยู่ใน [`docs/lab06_design.md`](docs/lab06_design.md)
 
+## ครอบคลุม FET สามชนิด และวงจรไบอัสสี่รูปแบบที่เรียน
+
+ขอบเขตครอบคลุม **N-channel DC Bias** สำหรับ FET ทั้งสามตระกูล โดยใช้ Fixed Bias, Self-Bias, Voltage-Divider Bias และ Feedback Bias ตามความเหมาะสมกับหลักการทำงานของแต่ละชนิด (ไม่บังคับให้ใช้ทั้งสี่แบบกับอุปกรณ์ทุกตัว)
+
+| รหัส | ชนิด FET | รูปแบบวงจร | ลักษณะสำคัญที่ระบบสื่อความหมาย |
+|---|---|---|---|
+| EE01 | JFET | Fixed Bias | กำหนด `VGS` จาก Gate Bias ที่เหมาะสม |
+| EE02 | JFET | Self-Bias | `VGS` ขึ้นกับ `ID` และ `RS` |
+| EE03 | JFET | Voltage-Divider Bias | Gate Voltage จาก `R1`, `R2` ร่วมกับ `RS` |
+| EE04 | d-MOSFET | Fixed Bias | ศึกษาทั้งกรณี `VGS` ลบ/ศูนย์/บวกตามขอบเขตโมเดล |
+| EE05 | d-MOSFET | Self-Bias | Source Resistor Feedback กำหนดจุดทำงาน |
+| EE06 | d-MOSFET | Voltage-Divider Bias | แรงดัน Gate และ Source ร่วมกันกำหนด `VGS` |
+| EE07 | e-MOSFET | Fixed Bias | Gate Bias ต้องสัมพันธ์กับ Threshold `VT` |
+| EE08 | e-MOSFET | Voltage-Divider Bias | แรงดัน Gate สูงพอเปิดอุปกรณ์และสัมพันธ์กับ `RS` ถ้ามี |
+| EE09 | e-MOSFET | Feedback Bias | Drain-to-Gate Feedback ทำให้ `VGS` สัมพันธ์กับกระแส Drain |
+
+> การตีความวงจร: Self-Bias หมายถึง Gate อ้างกราวด์และใช้ `RS`; Feedback Bias หมายถึง **Drain-to-Gate Feedback** ตามตัวอย่าง e-MOSFET ที่เรียน ไม่ใช่นำสองคำมาใช้แทนกัน
+
 ---
 
 ## ส่วน Lab 05: เครื่องมือวิเคราะห์ JFET (CLI)
