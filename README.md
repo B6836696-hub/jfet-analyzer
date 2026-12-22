@@ -36,6 +36,26 @@ python -m src.web_app --port 8000
 
 > การตีความวงจร: Self-Bias หมายถึง Gate อ้างกราวด์และใช้ `RS`; Feedback Bias หมายถึง **Drain-to-Gate Feedback** ตามตัวอย่าง e-MOSFET ที่เรียน ไม่ใช่นำสองคำมาใช้แทนกัน
 
+## ชุดค่าทางวิศวกรรมสำหรับตรวจความถูกต้อง
+
+ใช้ชุดค่าต่อไปนี้สาธิตอย่างน้อย **หนึ่งกรณีต่อชนิด FET** และเปรียบเทียบผลกับสมการที่เรียนมา ค่าตั้งต้นทั้งหมดใช้หน่วย **V, kΩ, mA** และ e-MOSFET ใช้ **K ใน mA/V²**
+
+| Case | วงจร | ค่าทดลองที่กำหนด | สิ่งที่ควรตรวจ |
+|---|---|---|---|
+| EE02 | JFET Self-Bias | `VDD=15; RD=2; RS=1; IDSS=8; VP=−4` | เส้น Shockley ตัด Bias Line, ค่า Q และ Drain Load Line สัมพันธ์กัน |
+| EE03 | JFET Voltage Divider | `VDD=15; RD=1; RS=1; IDSS=8; VP=−4; R1=400; R2=100` | `VG` จาก Divider ไม่เท่ากับ `VGS` ของ Q; เลือก Physical Root ถูกต้อง |
+| EE04 | d-MOSFET Fixed | `VDD=15; RD=0.5; RS=0; IDSS=8; VP=−4; VG=+1` | d-MOSFET สามารถทำงานเมื่อ `VGS` บวกภายใต้แบบจำลองที่ใช้ |
+| EE06 | d-MOSFET Voltage Divider | `VDD=15; RD=0.5; RS=0.2; IDSS=8; VP=−4; R1=400; R2=100` | ผลคำนวณจาก Divider/Source Voltage และ Region |
+| EE07 | e-MOSFET Fixed | `VDD=15; RD=2; RS=0; VT=2; K=1; VG=+4` | Square-law พร้อม Threshold; ลด `VG` ต่ำกว่า `VT` แล้วเป็น Cutoff |
+| EE08 | e-MOSFET Divider | `VDD=15; RD=2; RS=0.5; VT=2; K=0.5; R1=200; R2=100` | สมการและ Q-point ต้องสอดคล้องกับ `VG` และ `RS` |
+| EE09 | e-MOSFET Drain Feedback | `VDD=12; RD=2; RS=0; VT=2; K=1; Gate ต่อ Drain ผ่าน RG` | `VG≈VD` และได้จุด Q จาก Square-law ร่วมกับ Feedback Line |
+
+**เพิ่มเติม:** EE01 JFET Fixed และ EE05 d-MOSFET Self-Bias ให้เลือกค่าจากตัวอย่างในวิชา หรือใช้ค่าที่เหมาะสมจาก EE02/EE04 พร้อมอธิบายการเลือกค่าอย่างถูกต้อง ในทางปฏิบัติระบบรองรับ **ทุกกรณี EE01–EE09** ไม่ใช่เพียงกรณีในตารางนี้
+
+> **ข้อสังเกต:** หากปรับ `VDD` ของ EE02 ให้ต่ำจนผล Shockley ไม่ผ่าน Operating Region ต้องมีคำอธิบายว่าแบบจำลองนั้นไม่เพียงพอสำหรับยืนยัน Q-point จริง **ห้ามประกาศ `MODEL_VALID` โดยไม่ตรวจ Region** (ระบบแจ้ง `WARNING` แทน)
+
+ผลรันจริงของชุดค่านี้พร้อมการแทนค่าสมการอยู่ใน [`docs/lab06_validation.md`](docs/lab06_validation.md)
+
 ---
 
 ## ส่วน Lab 05: เครื่องมือวิเคราะห์ JFET (CLI)
