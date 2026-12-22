@@ -172,7 +172,7 @@ VGS − VP = −2 − (−4) = 2 V
 
 โปรแกรมให้ `IDQ = 2.000 mA, VGSQ = −2.000 V, VDSQ = 0.000 V, Status: WARNING` → ตรงกัน ✓
 
-ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **34/34 ผ่าน**
+ชุดทดสอบอัตโนมัติ: `python -m unittest discover -s tests -v` → **40/40 ผ่าน**
 
 ## โครงสร้างไฟล์
 
@@ -214,7 +214,7 @@ jfet-analyzer/
 
 - Repository: https://github.com/B6836696-hub/jfet-analyzer
 - Commit SHA ล่าสุด (ใช้ส่ง Moodle): รันคำสั่ง `git rev-parse HEAD` ในโฟลเดอร์โปรเจกต์ (หรือดูที่หน้า Repository บน GitHub)
-- ทดสอบความสามารถในการทำซ้ำ: `git clone` แล้วรันคำสั่งข้างต้นจากโฟลเดอร์ใหม่ → 34/34 tests ผ่าน, กราฟและ Q-point ตรงกัน (รายละเอียดใน `docs/validation.md`)
+- ทดสอบความสามารถในการทำซ้ำ: `git clone` แล้วรันคำสั่งข้างต้นจากโฟลเดอร์ใหม่ → 40/40 tests ผ่าน, กราฟและ Q-point ตรงกัน (รายละเอียดใน `docs/validation.md`)
 - ตารางหลักฐานตรงตาม Rubric ทั้ง 5 แถวอยู่ใน `docs/validation.md`
 
 ## หมายเหตุ

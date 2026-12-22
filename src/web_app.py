@@ -77,15 +77,15 @@ def build_handler():
             except (ValueError, UnicodeDecodeError):
                 self._send(400, json.dumps({"error": "invalid JSON body"}))
                 return
-            if not isinstance(body, dict) or "case" not in body:
-                self._send(400, json.dumps({"error": "missing 'case' in request"}))
+            if not isinstance(body, dict) or not isinstance(body.get("case"), str):
+                self._send(400, json.dumps({"error": "missing or invalid 'case' (must be a string)"}))
                 return
             params = body.get("params") or {}
             if not isinstance(params, dict):
                 self._send(400, json.dumps({"error": "'params' must be an object"}))
                 return
             result = solve_case(body["case"], params)
-            self._send(200, json.dumps(result, ensure_ascii=False))
+            self._send(200, json.dumps(result, ensure_ascii=False, allow_nan=False))
 
         def log_message(self, fmt, *args):
             pass

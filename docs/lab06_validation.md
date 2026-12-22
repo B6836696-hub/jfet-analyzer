@@ -3,7 +3,7 @@
 ค่าทั้งหมดด้านล่างคัดจากผลรันจริงของ `src/fet_core.py` และ Web UI (`src.web_app.py`) หน่วย **V, kΩ, mA** (K เป็น mA/V²) ตรวจ Operating Region ทุกกรณี
 
 ```bash
-python -m unittest discover -s tests -v   # 34/34 ผ่าน (Lab 5 + Lab 06)
+python -m unittest discover -s tests -v   # 40/40 ผ่าน (Lab 5 + Lab 06)
 python -m src.web_app --port 8000         # เปิด http://127.0.0.1:8000
 ```
 
@@ -94,7 +94,7 @@ ID = K(VGS − VT)² = 0.5(5 − 0.5ID − 2)² = 0.5(3 − 0.5ID)²
 
 ## 6. ผลการทดสอบอัตโนมัติและการทำซ้ำ
 
-- `python -m unittest discover -s tests -v` → **34 การทดสอบ ผ่านทั้งหมด (OK)** (Lab 5: 17 + Lab 06: 17)
+- `python -m unittest discover -s tests -v` → **40 การทดสอบ ผ่านทั้งหมด (OK)** (Lab 5: 17 + Lab 06: 23)
 - `tests/test_fet_core.py` ยืนยันค่า Q ของ EE01–EE09, Cutoff/Warning/Invalid, physical root, sensitivity และ consistency ของข้อมูลกราฟ
 - `tests/test_web_app.py` ยืนยัน `/`, `/api/cases` (9 รายการ), `/api/analyze` และ `/web/app.js` ผ่าน HTTP จริง
 - ตรวจในเบราว์เซอร์จริง: ไม่มี console error; เลือก EE02/EE09, ปรับค่า, กรณี WARNING/CUTOFF แสดงสถานะและกราฟตรงกัน

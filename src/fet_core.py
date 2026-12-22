@@ -80,12 +80,17 @@ def _is_number(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def _json_safe_inputs(params: dict) -> dict:
+    """Replace non-finite values so the API response is always strict JSON."""
+    return {k: (v if _is_number(v) else str(v)) for k, v in params.items()}
+
+
 def _empty_result(case_id: str, spec: dict, params: dict, status: str, message: str) -> dict:
     return {
         "case": case_id,
         "device": spec["device"],
         "bias": spec["bias"],
-        "inputs": params,
+        "inputs": _json_safe_inputs(params),
         "idq_ma": None,
         "vgsq_v": None,
         "vdsq_v": None,
@@ -197,10 +202,9 @@ def _solve_q(spec: dict, p: dict) -> tuple[float, float, str, str]:
                 return 0.0, 0.0, "INVALID", "ไม่มี Physical Root ที่ VGS ≤ 0 สำหรับ JFET ด้วยค่า VG/RS นี้"
 
     if v_up <= v_min:
-        note = "VDD ≤ %s หรือ VG ≤ %s อุปกรณ์อยู่ในบริเวณ Cutoff" % (
-            "VT" if device == "e-MOSFET" else "VP",
-            "VT" if device == "e-MOSFET" else "VP",
-        )
+        limit = "VT" if device == "e-MOSFET" else "VP"
+        note = ("VDD ≤ %s อุปกรณ์ไม่เปิดนำกระแส" % limit if bias == "Drain Feedback Bias"
+                else "VG ≤ %s อุปกรณ์อยู่ในบริเวณ Cutoff" % limit)
         return v_up, 0.0, "CUTOFF", note
 
     def residual(vgs: float) -> float:
@@ -221,11 +225,14 @@ def _solve_q(spec: dict, p: dict) -> tuple[float, float, str, str]:
 def _transfer_points(spec: dict, p: dict, vgsq: float | None) -> list[tuple[float, float]]:
     device = spec["device"]
     if device == "e-MOSFET":
+        # Keep the plot near Q: the square law grows very fast for large VGS,
+        # which would crush Q into the bottom of the graph.
         lo = p["VT"]
-        hi = max(p["VT"] + 3.0, (vgsq or p["VT"]) + 1.0, p["VDD"] + 0.5)
+        hi = max(p["VT"] + 1.0, (vgsq or p["VT"]) + 1.0)
     elif device == "d-MOSFET":
+        # Allow enhancement-mode VGS > 0 without truncating before Q.
         lo = p["VP"]
-        hi = max(0.0, min((vgsq or 0.0) + 0.5, 2.0))
+        hi = max(0.0, (vgsq or 0.0) + 0.5)
     else:
         lo, hi = p["VP"], 0.0
     n = 61
@@ -269,7 +276,7 @@ def solve_case(case_id: str, params: dict | None = None) -> dict:
     equation and graph data. Invalid inputs return status='INVALID' rather
     than raising, so the Web UI can explain the problem to the learner.
     """
-    spec = CASE_SPECS.get(case_id)
+    spec = CASE_SPECS.get(case_id) if isinstance(case_id, str) else None
     if spec is None:
         return {
             "case": case_id, "device": None, "bias": None, "inputs": params or {},
@@ -288,6 +295,8 @@ def solve_case(case_id: str, params: dict | None = None) -> dict:
         return _empty_result(case_id, spec, p, "INVALID", err)
 
     vgsq, idq, solve_status, note = _solve_q(spec, p)
+    if solve_status == "INVALID":
+        return _empty_result(case_id, spec, p, "INVALID", note)
     bias = spec["bias"]
     vg = p["VG"] if bias == "Fixed Bias" else (
         0.0 if bias == "Self-Bias" else
@@ -302,9 +311,7 @@ def solve_case(case_id: str, params: dict | None = None) -> dict:
     vds_max = p["VDD"]
     id_max = p["VDD"] / (p["RD"] + p["RS"])
 
-    if solve_status == "INVALID":
-        status, message = "INVALID", note
-    elif solve_status == "CUTOFF":
+    if solve_status == "CUTOFF":
         status, message = "CUTOFF", note + " ; IDQ ≈ 0, VDSQ ≈ VDD"
     elif vds >= vdsat - TOL:
         status = "VALID"
@@ -323,7 +330,7 @@ def solve_case(case_id: str, params: dict | None = None) -> dict:
         "case": case_id,
         "device": spec["device"],
         "bias": spec["bias"],
-        "inputs": p,
+        "inputs": _json_safe_inputs(p),
         "idq_ma": round(idq, 9),
         "vgsq_v": round(vgsq, 9),
         "vdsq_v": round(vds, 9),

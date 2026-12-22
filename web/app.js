@@ -60,8 +60,9 @@ function drawSchematic(c, r) {
     <line x1="222" y1="283" x2="238" y2="283" stroke="#395f75" stroke-width="2"/>
     <line x1="226" y1="288" x2="234" y2="288" stroke="#395f75" stroke-width="2"/>
     <text x="258" y="288" font-size="11" fill="#486275">GND</text>`;
-  // RD, RS
-  s += vResistor(230, 47, 95, `RD ${fmt(p.RD, 2)} kΩ`);
+  // RD, RS — เชื่อม VDD rail ลง RD ให้ต่อเนื่องไม่มีช่องว่าง
+  s += `<line x1="230" y1="35" x2="230" y2="47" stroke="#395f75" stroke-width="2.2"/>`;
+  s += vResistor(230, 47, 100, `RD ${fmt(p.RD, 2)} kΩ`);
   s += `<circle cx="230" cy="100" r="3.5" fill="#395f75"/><text x="238" y="97" font-size="12" font-weight="700" fill="#17344b">D</text>`;
   s += `<circle cx="230" cy="190" r="3.5" fill="#395f75"/><text x="238" y="196" font-size="12" font-weight="700" fill="#17344b">S</text>`;
   if (p.RS > 0) {
@@ -245,9 +246,11 @@ function debounceAnalyze() {
 
 function currentCase() { return CASES.find(c => c.id === $('caseSelect').value); }
 
+let requestSeq = 0;
 async function analyze() {
   const c = currentCase();
   if (!c) return;
+  const seq = ++requestSeq;
   try {
     const res = await fetch('/api/analyze', {
       method: 'POST',
@@ -255,6 +258,7 @@ async function analyze() {
       body: JSON.stringify({case: c.id, params: collectParams(c)}),
     });
     const data = await res.json();
+    if (seq !== requestSeq) return; // ละทิ้งผลเก่าที่ตอบกลับช้ากว่า
     renderResult(c, data);
   } catch (err) {
     $('statusBanner').className = 'banner INVALID';
