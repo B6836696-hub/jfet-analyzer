@@ -36,6 +36,11 @@ class Lab06RegressionTests(unittest.TestCase):
             js = f.read()
         self.assertIn('y1="35" x2="230" y2="47"', js)
 
+    def test_schematic_uses_current_inputs(self):
+        with open("web/app.js", encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn("const p = (r && r.inputs) ? r.inputs : c.params", js)
+
 
 class WebAppHardeningTests(unittest.TestCase):
     @classmethod

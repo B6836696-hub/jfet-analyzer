@@ -47,7 +47,8 @@ function deviceSymbol(device) {
 }
 
 function drawSchematic(c, r) {
-  const p = c.params, bias = c.bias;
+  // ใช้ค่าพารามิเตอร์ปัจจุบันจากผลคำนวณ ไม่ใช่ค่าตั้งต้นของกรณี
+  const p = (r && r.inputs) ? r.inputs : c.params, bias = c.bias;
   const gateX = c.device === 'JFET' ? 230 : 205;
   let s = `<rect width="420" height="300" fill="#fbfdff"/>`;
   // VDD rail and GND
